@@ -44,6 +44,28 @@ export interface ItemCatalogo {
   referencia: string;
 }
 
+export interface VariavelFormula {
+  nome: string;
+  descricao: string;
+  unidade: string;
+  latex: string;
+}
+
+/** Fórmula do Solve (espelha `calceng.formulas.lista_formulas`). */
+export interface Formula {
+  id: string;
+  nome: string;
+  categoria: string;
+  equacao: string;
+  latex: string;
+  referencia: string;
+  variaveis: VariavelFormula[];
+}
+
+export type RespostaSolve =
+  | { ok: true; alvo: string; solucoes: { aproximado: string; latex: string; valor: string }[] }
+  | { ok: false; erro: string };
+
 /** Funções de `calceng.api` que a interface pode chamar. */
 export type FuncaoApi =
   | "avaliar_json"
@@ -53,7 +75,9 @@ export type FuncaoApi =
   | "exportar_sessao_json"
   | "importar_sessao_json"
   | "limpar_sessao"
-  | "catalogo_json";
+  | "catalogo_json"
+  | "formulas_json"
+  | "resolver_formula_json";
 
 export type Pedido =
   | { id: number; tipo: "iniciar"; base: string }

@@ -13,6 +13,7 @@ import sympy as sp
 from calceng import __version__
 from calceng.catalogo import catalogo
 from calceng.formatacao import imprimir
+from calceng.formulas import lista_formulas, resolver_resultado
 from calceng.latex_entrada import latex_para_texto
 from calceng.motor import Opcoes, Resultado, avaliar, nomes_conhecidos, restaurar
 from calceng.sessao import Sessao
@@ -83,3 +84,21 @@ def limpar_sessao() -> None:
 
 def catalogo_json() -> str:
     return _json({"versao": __version__, "funcoes": catalogo()})
+
+
+def formulas_json() -> str:
+    return _json(lista_formulas())
+
+
+def resolver_formula_json(
+    id_formula: str, valores_json: str, alvo: str = "", opcoes_json: str = "{}", chute: str = ""
+) -> str:
+    """Solve: resolve a fórmula para `alvo` (vazio = a única variável sem valor)."""
+    try:
+        r = resolver_resultado(
+            id_formula, json.loads(valores_json), alvo or None,
+            Opcoes.de_dict(json.loads(opcoes_json)), SESSAO, chute or None,
+        )  # fmt: skip
+        return _json({"ok": True, **r})
+    except Exception as exc:
+        return _json({"ok": False, "erro": str(exc)})

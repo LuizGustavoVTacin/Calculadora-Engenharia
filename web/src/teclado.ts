@@ -93,6 +93,13 @@ export const PAGINAS: { nome: string; teclas: Tecla[] }[] = [
     teclas: [
       rf("dbm2w", "dBm → W"), rf("w2dbm", "W → dBm"), rf("db2lin", "dB → linear"),
       rf("lin2db", "linear → dB"), rf("wavelength", "λ = c0/(f·√εr)"),
+      rf("vswr2gamma", "VSWR → |Γ|"), rf("gamma2rl", "|Γ| → perda de retorno"),
+      rf("rl2vswr", "Perda de retorno → VSWR"), rf("zl2gamma", "Γ = (ZL − Z0)/(ZL + Z0)"),
+      rf("mismatch", "Perda por descasamento"),
+      rf("zin", "Impedância de entrada da linha"), rf("qwt", "Transformador λ/4"),
+      rf("msw", "Largura da microfita"), rf("msz0", "Z0 da microfita"), rf("z0coax", "Z0 do coaxial"),
+      rf("fspl", "Perda no espaço livre"), rf("friis", "Equação de Friis"), rf("ktb", "Ruído térmico kTB"),
+      rf("friisnf", "NF em cascata (listas)"), rf("shannon", "Capacidade de Shannon"),
     ],
   },
 ];

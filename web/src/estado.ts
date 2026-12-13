@@ -78,6 +78,25 @@ export function salvarPilhaRpn(vista: Vista, itens: Resultado[]): void {
   gravar(`rpn.${vista}`, itens);
 }
 
+/** Últimos valores digitados no Solve, por fórmula. */
+export function valoresFormula(id: string): Record<string, string> {
+  return ler<Record<string, Record<string, string>>>("formulas", {})[id] ?? {};
+}
+
+export function salvarValoresFormula(id: string, valores: Record<string, string>): void {
+  const todos = ler<Record<string, Record<string, string>>>("formulas", {});
+  todos[id] = valores;
+  gravar("formulas", todos);
+}
+
+export function ultimaFormula(): string | null {
+  return ler<string | null>("formula.ultima", null);
+}
+
+export function salvarUltimaFormula(id: string): void {
+  gravar("formula.ultima", id);
+}
+
 /** Sessão do núcleo (variáveis e funções), no formato de `exportar_sessao_json`. */
 export function sessao(): string | null {
   return ler<string | null>("sessao", null);

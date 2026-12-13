@@ -153,10 +153,15 @@ export function abrirCatalogo(
   const filtrar = () => {
     const q = busca.value.trim().toLowerCase();
     lista.replaceChildren();
-    for (const item of itens) {
-      if (categoria && item.categoria !== categoria) continue;
-      const texto = `${item.nome} ${item.descricao} ${item.sintaxe}`.toLowerCase();
-      if (q && !texto.includes(q)) continue;
+    // quem casa pelo nome vem antes de quem só casa pela descrição
+    const relevancia = (item: ItemCatalogo) =>
+      !q ? 0 : item.nome.toLowerCase().startsWith(q) ? 0 : item.nome.toLowerCase().includes(q) ? 1 : 2;
+    const achados = itens.filter((item) => {
+      if (categoria && item.categoria !== categoria) return false;
+      return !q || `${item.nome} ${item.descricao} ${item.sintaxe}`.toLowerCase().includes(q);
+    });
+    achados.sort((a, b) => relevancia(a) - relevancia(b)); // ordenação estável: mantém a ordem do catálogo
+    for (const item of achados) {
       const li = document.createElement("li");
       const cab = document.createElement("div");
       cab.className = "cat-cabeca";

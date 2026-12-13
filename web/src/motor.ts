@@ -2,11 +2,13 @@
 // descartado e recriado (e a sessão salva é restaurada), para a interface nunca travar.
 
 import type {
+  Formula,
   FuncaoApi,
   ItemCatalogo,
   Opcoes,
   Pedido,
   Resposta,
+  RespostaSolve,
   Resultado,
   Variavel,
 } from "./tipos";
@@ -69,6 +71,22 @@ export class Motor {
 
   async catalogo(): Promise<ItemCatalogo[]> {
     return JSON.parse(await this.chamar("catalogo_json")).funcoes;
+  }
+
+  async formulas(): Promise<Formula[]> {
+    return JSON.parse(await this.chamar("formulas_json"));
+  }
+
+  /** Solve: `alvo` vazio = a única variável sem valor. */
+  async resolverFormula(
+    id: string,
+    valores: Record<string, string>,
+    alvo: string,
+    opcoes: Opcoes,
+  ): Promise<RespostaSolve> {
+    return JSON.parse(
+      await this.chamar("resolver_formula_json", id, JSON.stringify(valores), alvo, JSON.stringify(opcoes), ""),
+    );
   }
 
   private async chamar(funcao: FuncaoApi, ...args: string[]): Promise<string> {

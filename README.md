@@ -4,7 +4,7 @@ Calculadora de engenharia completa, inspirada nas capacidades da HP Prime, com f
 **telecomunicações e antenas**. Funciona **100% offline** e só usa ferramentas gratuitas e de
 código aberto.
 
-> Estado: **F1 – Calculadora principal** concluída. Veja o [plano de execução](docs/PLANO.md).
+> Estado: **F2 – Telecom I** concluída. Veja o [plano de execução](docs/PLANO.md).
 
 ## Arquitetura
 
@@ -68,7 +68,18 @@ como nas HP: `2` ENTER `3` `+`).
 | Matrizes | `[[1, 2], [3, 4]]^-1`, `det([[1, 2], [3, 4]])` |
 | Complexos | `(1 + 2j)(3 - j)`, `10∠45°`, `abs(3 + 4i)`, `arg(i)` |
 | Ângulos | `sin(30°)` funciona em qualquer modo |
-| RF | `dbm2w(30)`, `w2dbm(2)`, `db2lin(3)`, `lin2db(2)`, `wavelength(2.4e9, 4.4)` |
+| Números | `round(pi, 3)`, `round(1234, -2)` |
+| RF | `dbm2w(30)`, `dbm2dbuv(-60)`, `vswr2gamma(1.5)`, `zl2gamma(75, 50)`, `skindepth(1e9, 5.8e7)` |
+| Linhas | `zin(100, 50, 1/8)`, `qwt(50, 100)`, `msw(50, 1.6, 4.4)`, `slz0(0.2, 0.32, 2.2)`, `cpwz0(1, 0.5, 1.6, 4.4)`, `lmatch(200 - 100i, 100)` |
+| Enlace | `fspl(1000, 2.4e9)`, `friis(20, 12, 3, 1000, 2.4e9)`, `fresnel(1, 5e3, 5e3, 2.4e9)`, `hata(900, 30, 1.5, 2)` |
+| Ruído | `ktb(1e6)`, `nf2t(3)`, `friisnf({1, 10}, {20, 0})`, `sensitivity(5, 1e6, 10)`, `shannon(20e6, 15)` |
+| Constantes | `c0`, `mu0`, `eps0`, `eta0`, `kB`, `qe`, `T0` (290 K), `Rearth` |
+
+O botão **Fx** abre o **Solve**: escolha uma fórmula (Friis, FSPL, EIRP, Fresnel, horizonte,
+λ, VSWR, perda de retorno, efeito pelicular, λ/4, coaxial, kTB, Te, sensibilidade, Eb/N0,
+Shannon), preencha todas as variáveis menos uma (ou marque a incógnita) e resolva. Os campos
+aceitam prefixos SI (`2.4G`, `47p`, `10k`) e expressões com suas variáveis. A solução vai para o
+histórico e pode ser guardada como variável.
 
 O botão **Cat** abre o catálogo com todos os comandos, descrição e exemplo. Em **⚙** ficam o
 formato numérico (padrão, fixo, científico, engenharia), as casas decimais e a forma dos

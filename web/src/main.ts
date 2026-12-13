@@ -10,8 +10,9 @@ import { blocoResultado, itemCalculando, itemHistorico } from "./exibicao";
 import { Motor } from "./motor";
 import { abrirCatalogo, abrirConfiguracoes, abrirVariaveis } from "./paineis";
 import { PilhaRPN } from "./rpn";
+import { abrirSolve } from "./solve";
 import { montarTeclado, type Tecla } from "./teclado";
-import type { ItemCatalogo, ModoEntrada, Resultado, Vista } from "./tipos";
+import type { Formula, ItemCatalogo, ModoEntrada, Resultado, Vista } from "./tipos";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const telaHistorico = $<HTMLElement>("historico");
@@ -44,6 +45,7 @@ const pilhas: Record<Vista, PilhaRPN> = {
 const entradasAnteriores: string[] = [];
 let posicaoAnterior = 0;
 let catalogo: ItemCatalogo[] | null = null;
+let formulas: Formula[] | null = null;
 
 function novaPilha(vista: Vista): PilhaRPN {
   const pilha = new PilhaRPN(
@@ -247,7 +249,16 @@ async function calcularEMostrar(valor: string, latex = false): Promise<void> {
 const pilha = () => pilhas[config.vista];
 const RE_NUMERO = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i;
 
-async function rpnOperar(acao: () => Promise<Resultado | void> | void): Promise<void> {
+// As operações da pilha esperam o motor; quem digita rápido pode disparar a próxima
+// antes da anterior terminar. Por isso elas rodam em fila, na ordem das teclas.
+let filaRpn: Promise<void> = Promise.resolve();
+
+function rpnEnfileirar(tarefa: () => Promise<void>): Promise<void> {
+  filaRpn = filaRpn.then(tarefa, tarefa);
+  return filaRpn;
+}
+
+async function rpnExecutar(acao: () => Promise<Resultado | void> | void): Promise<void> {
   try {
     const r = await acao();
     if (r && !r.ok) mostrarAviso(r.erro);
@@ -256,29 +267,44 @@ async function rpnOperar(acao: () => Promise<Resultado | void> | void): Promise<
   }
 }
 
-async function rpnEmpilharEditor(): Promise<boolean> {
-  if (editor.vazio()) return true;
+/** Não chamar de dentro de uma tarefa da fila (esperaria por si mesma): lá, use rpnExecutar. */
+function rpnOperar(acao: () => Promise<Resultado | void> | void): Promise<void> {
+  return rpnEnfileirar(() => rpnExecutar(acao));
+}
+
+/** Tira o texto do editor já (para o que for digitado em seguida não se perder) e o
+ *  empilha na vez dele; devolve false (e o texto ao editor, se ainda vazio) em caso de erro. */
+function rpnEmpilharEditor(): () => Promise<boolean> {
+  if (editor.vazio()) return async () => true;
   const valor = editor.valor();
-  const r = await pilha().empilhar(valor);
-  if (!r.ok) {
-    mostrarAviso(r.erro);
-    return false;
-  }
   editor.limpar();
-  return true;
+  return async () => {
+    const r = await pilha().empilhar(valor);
+    if (r.ok) return true;
+    mostrarAviso(r.erro);
+    if (editor.vazio()) editor.inserir({ texto: valor });
+    return false;
+  };
 }
 
-async function rpnEnter(): Promise<void> {
+function rpnEnter(): Promise<void> {
   if (editor.vazio()) return rpnOperar(() => pilha().duplicar());
-  await rpnEmpilharEditor();
+  const empilhar = rpnEmpilharEditor();
+  return rpnEnfileirar(async () => void (await empilhar()));
 }
 
-async function rpnBinaria(op: string): Promise<void> {
-  if (await rpnEmpilharEditor()) await rpnOperar(() => pilha().binaria(op));
+function rpnBinaria(op: string): Promise<void> {
+  const empilhar = rpnEmpilharEditor();
+  return rpnEnfileirar(async () => {
+    if (await empilhar()) await rpnExecutar(() => pilha().binaria(op));
+  });
 }
 
-async function rpnUnaria(modelo: string): Promise<void> {
-  if (await rpnEmpilharEditor()) await rpnOperar(() => pilha().unaria(modelo));
+function rpnUnaria(modelo: string): Promise<void> {
+  const empilhar = rpnEmpilharEditor();
+  return rpnEnfileirar(async () => {
+    if (await empilhar()) await rpnExecutar(() => pilha().unaria(modelo));
+  });
 }
 
 // ------------------------------------------------------------------ teclado
@@ -394,6 +420,31 @@ $("abrir-catalogo").addEventListener("click", async () => {
       else void calcularEMostrar(exemplo);
     },
   );
+});
+
+$("abrir-solve").addEventListener("click", async () => {
+  if (!pronto) return;
+  formulas ??= await motor.formulas();
+  abrirSolve(formulas, {
+    resolver: (id, valores, alvo) => motor.resolverFormula(id, valores, alvo, estado.opcoes()),
+    registrar: (formula, alvo, latexAlvo, valor, latex) => {
+      const r: Resultado = {
+        ok: true, entrada: `Solve ${formula.nome}: ${alvo}`, exato: valor, aproximado: valor,
+        latex: `${latexAlvo} = ${latex}`, latex_aproximado: `${latexAlvo} = ${latex}`,
+        erro: "", avisos: [], definiu: "",
+      }; // prettier-ignore
+      historicos[config.vista].push(r);
+      estado.salvarHistorico(config.vista, historicos[config.vista]);
+      if (config.entrada !== "rpn") desenharHistorico();
+    },
+    usar: (valor) => editor.inserir({ texto: valor }),
+    guardar: async (nome, valor) => {
+      const r = await motor.avaliar(`${nome} := ${valor}`, estado.opcoes());
+      if (!r.ok) return r.erro;
+      await persistirSessao();
+      return null;
+    },
+  });
 });
 
 $("abrir-variaveis").addEventListener("click", async () => {

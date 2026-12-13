@@ -3,6 +3,7 @@ calculadora e as funções registradas (REGISTRO), todas com descrição e exemp
 
 from __future__ import annotations
 
+from calceng.constantes import CONSTANTES
 from calceng.registro import REGISTRO
 
 # (nome, categoria, sintaxe, descrição, exemplo)
@@ -117,6 +118,18 @@ def catalogo() -> list[dict]:
             "referencia": "",
         }  # fmt: skip
         for n, c, s, d, x in _EMBUTIDOS
+    ]
+    itens += [
+        {
+            "nome": nome,
+            "categoria": "Constantes",
+            "sintaxe": nome,
+            "descricao": f"{desc} [{unid}]" if unid else desc,
+            "exemplo": nome,
+            "formula": "",
+            "referencia": "",
+        }
+        for nome, (_, desc, unid) in CONSTANTES.items()
     ]
     itens += [
         {

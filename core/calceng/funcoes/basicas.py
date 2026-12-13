@@ -145,6 +145,26 @@ def seq(expr, var, a, b, passo=1):
 
 
 @funcao(
+    "Números",
+    "Arredonda para n casas decimais (n pode ser negativo: round(1234, -2) = 1200)",
+    sintaxe="round(x, [n=0])",
+    exemplo="round(pi, 3)",
+    por_elemento=True,
+)
+def round(x, n=0):  # noqa: A001
+    x, n = sp.sympify(x), sp.sympify(n)
+    if not n.is_integer:
+        raise ValueError("round: o número de casas deve ser inteiro")
+    if not x.is_number:
+        raise ValueError("round: só para números")
+    if x.is_real is False:
+        return round(sp.re(x), n) + sp.I * round(sp.im(x), n)
+    escala = sp.Integer(10) ** n
+    # meio para longe do zero (como as calculadoras), e não o "meio para o par" do Python
+    return sp.sign(x) * sp.floor(sp.Abs(x) * escala + sp.Rational(1, 2)) / escala
+
+
+@funcao(
     "Listas",
     "Maior valor (argumentos ou lista)",
     sintaxe="max(a, b, …) | max(lista)",

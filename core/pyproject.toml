@@ -17,3 +17,7 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# tabela de fórmulas: uma linha por variável fica mais legível que quebrar as strings
+"calceng/formulas.py" = ["E501"]

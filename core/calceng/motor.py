@@ -31,6 +31,7 @@ from sympy.parsing.sympy_parser import (
 )
 
 import calceng.funcoes  # noqa: F401  (registra as funções)
+from calceng.constantes import CONSTANTES
 from calceng.entrada import preprocessar, tem_decimal, validar
 from calceng.formatacao import FORMATOS, imprimir
 from calceng.funcoes.basicas import normalizar
@@ -160,7 +161,7 @@ def nomes_reservados() -> set[str]:
     """
     from calceng.catalogo import nomes_embutidos
 
-    return _ESSENCIAIS | set(_ALIASES) | set(REGISTRO) | nomes_embutidos()
+    return _ESSENCIAIS | set(_ALIASES) | set(REGISTRO) | set(CONSTANTES) | nomes_embutidos()
 
 
 def nomes_conhecidos() -> set[str]:
@@ -198,6 +199,8 @@ def _namespace(opcoes: Opcoes, sessao: Sessao, ocultar: tuple[str, ...] = ()) ->
 
     for nome, info in REGISTRO.items():
         ns[nome] = info.funcao
+    for nome, (valor, *_) in CONSTANTES.items():
+        ns[nome] = valor
     ns.update(sessao.valores())
     if sessao.ans is not None:
         ns["Ans"] = sessao.ans
@@ -216,6 +219,11 @@ def _interpretar(texto: str, ns: dict, parametros: tuple[str, ...] = ()):
     return normalizar(valor)
 
 
+# Acima disso o simplify do SymPy pode levar minutos (ex.: msz0(msw(…)) com logs e
+# raízes aninhados); o valor aproximado continua exato, só a forma não é simplificada.
+_MAX_OPS_SIMPLIFICAR = 60
+
+
 def _simplificar(valor):
     """Só números: mostrar na forma mais simples (ex.: (1+2i)(3-i) → 5 + 5i)."""
     if isinstance(valor, Lista):
@@ -223,6 +231,8 @@ def _simplificar(valor):
     if isinstance(valor, sp.MatrixBase):
         return valor.applyfunc(_simplificar) if not valor.free_symbols else valor
     if isinstance(valor, sp.Expr) and not valor.free_symbols:
+        if sp.count_ops(valor) > _MAX_OPS_SIMPLIFICAR:
+            return valor
         valor = sp.simplify(valor)
         if valor.is_real is not True and valor.is_finite:
             # complexo: forma retangular a + b·i, com cada parte simplificada
@@ -279,8 +289,9 @@ def avaliar(entrada: str, opcoes: Opcoes | None = None, sessao: Sessao | None = 
         else:
             valor = _interpretar(texto, _namespace(opcoes, sessao))
 
-        if not isinstance(valor, sp.Lambda):
-            valor = _simplificar(valor)
+        decimal = tem_decimal(corpo or texto)
+        if not isinstance(valor, sp.Lambda) and not decimal:
+            valor = _simplificar(valor)  # com decimais, o que se mostra é o aproximado
         precisao = max(opcoes.digitos, opcoes.casas) + 5
         aprox = _aproximar(valor, precisao)
 
@@ -292,7 +303,7 @@ def avaliar(entrada: str, opcoes: Opcoes | None = None, sessao: Sessao | None = 
                     f"variável sem valor: {nomes} (use o modo CAS para cálculo simbólico)"
                 )
             valor = aprox
-        elif tem_decimal(corpo or texto) or _tem_float(valor):
+        elif decimal or _tem_float(valor):
             # entrada com decimais (ou função numérica): o resultado mostrado é o aproximado
             valor = aprox
 

@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const LOCAL = /^(http:\/\/localhost:4173\/|data:|blob:)/;
+import { PORTA } from "../playwright.config";
+
+const LOCAL = new RegExp(`^(http://localhost:${PORTA}/|data:|blob:)`);
 
 /** Bloqueia e registra qualquer requisição que saia do app. */
 async function vigiarRede(page: Page): Promise<string[]> {

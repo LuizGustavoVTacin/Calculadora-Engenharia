@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const LOCAL = /^(http:\/\/localhost:4173\/|data:|blob:)/;
+import { PORTA } from "../playwright.config";
+
+const LOCAL = new RegExp(`^(http://localhost:${PORTA}/|data:|blob:)`);
 
 /** Bloqueia e registra qualquer requisição que saia do app. */
 async function vigiarRede(page: Page): Promise<string[]> {
@@ -156,4 +158,69 @@ test("trocar de modo mostra só a tela certa", async ({ page }) => {
   await page.locator('[data-entrada="alg"]').click();
   await expect(page.locator("#pilha")).toBeHidden();
   await expect(page.locator("#historico")).toBeVisible();
+});
+
+test("Solve: Friis para qualquer variável", async ({ page }) => {
+  const externas = await abrir(page);
+  await page.locator("#abrir-solve").click();
+  const painel = page.locator("#painel-solve");
+  await painel.locator('select[name="formula"]').selectOption("friis");
+  for (const [nome, valor] of [["Pt", "20"], ["Gt", "12"], ["Gr", "3"], ["d", "1k"], ["f", "2.4G"]]) {
+    await painel.locator(`input[name="${nome}"]`).fill(valor);
+  }
+  await painel.locator("button", { hasText: "Resolver" }).click();
+  const solucao = painel.locator(".solve-solucao").first();
+  await expect(solucao).toHaveAttribute("data-valor", /^-65\.0520080/);
+  await expect(painel.locator('input[name="Pr"]')).toHaveValue(/^-65\.0520080/);
+
+  // agora resolve para a distância: marca d como incógnita (o valor dela é ignorado)
+  await painel.locator('tr[data-variavel="d"] input[type="radio"]').check();
+  await painel.locator("button", { hasText: "Resolver" }).click();
+  await expect(painel.locator(".solve-solucao").first()).toHaveAttribute("data-valor", /^(999\.99999|1000)/);
+
+  await painel.locator(".solve-solucao button", { hasText: "Guardar em d" }).click();
+  await expect(painel.locator(".solve-solucao button", { hasText: "Guardado" })).toBeVisible();
+  await painel.locator(".fechar").click();
+
+  // a solução entrou no histórico e a variável pode ser usada
+  await expect(page.locator(".item").last()).toContainText(/^Solve Equação de Friis.*: d/);
+  const r = await calcular(page, "round(d)");
+  await expect(r).toHaveAttribute("data-exato", "1000");
+  expect(externas).toEqual([]);
+});
+
+test("funções de RF no modo algébrico", async ({ page }) => {
+  await abrir(page);
+  await expect(await calcular(page, "zin(100, 50, 1/4)")).toHaveAttribute("data-exato", "25");
+  await expect(await calcular(page, "round(hata(900, 30, 1.5, 1), 1)")).toHaveAttribute("data-aproximado", "126.4");
+  await expect(await calcular(page, "vswr2gamma(2)")).toHaveAttribute("data-exato", "1/3");
+});
+
+test("RPN: digitar rápido não perde nem reordena valores", async ({ page }) => {
+  await abrir(page);
+  await page.locator('[data-entrada="rpn"]').click();
+  const campo = page.locator("#expressao");
+  // sem esperar o motor entre as teclas: 10 ENTER 4 ENTER 3 − ×  → 10·(4 − 3) = 10
+  await campo.pressSequentially("10");
+  await campo.press("Enter");
+  await campo.pressSequentially("4");
+  await campo.press("Enter");
+  await campo.pressSequentially("3");
+  await campo.press("-");
+  await campo.press("*");
+  await expect(page.locator(".nivel").last()).toHaveAttribute("data-exato", "10");
+  await expect(page.locator(".nivel[data-exato]")).toHaveCount(1);
+});
+
+test("Solve: captura de tela", async ({ page }) => {
+  await abrir(page);
+  await page.locator("#abrir-solve").click();
+  const painel = page.locator("#painel-solve");
+  await painel.locator('select[name="formula"]').selectOption("fresnel");
+  for (const [nome, valor] of [["n", "1"], ["d1", "5k"], ["d2", "5k"], ["f", "2.4G"]]) {
+    await painel.locator(`input[name="${nome}"]`).fill(valor);
+  }
+  await painel.locator("button", { hasText: "Resolver" }).click();
+  await expect(painel.locator(".solve-solucao")).toHaveCount(1);
+  await page.screenshot({ path: "test-results/solve.png" });
 });

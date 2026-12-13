@@ -29,7 +29,7 @@
 |---|---|---|
 | **F0** | Repositório, núcleo com testes, app com Pyodide empacotado localmente, teste offline, CI | **Concluída** |
 | **F1** | Telas Home e CAS, modos Textbook/Algébrico/RPN, histórico, variáveis, listas, complexos, catálogo de comandos, teclado virtual | **Concluída** |
-| **F2** | Telecom I: conversões de RF, linhas de transmissão, enlace, ruído + Solve integrado às fórmulas | |
+| **F2** | Telecom I: conversões de RF, linhas de transmissão, enlace, ruído + Solve integrado às fórmulas | Concluída |
 | **F3** | Gráficos (funções, paramétricas, polares, sequências, inequações) com visão Tabela e sliders + antenas e arranjos | |
 | **F4** | Carta de Smith, parâmetros S, Touchstone, guias de onda | |
 | **F5** | Matrizes, polinômios e frações parciais, teoria dos números, EDOs, transformadas, cálculo vetorial, triângulos | |
@@ -74,6 +74,19 @@ constantes, catálogo de comandos.
 - **Textbook:** o LaTeX do MathLive é convertido para a sintaxe algébrica por
   `calceng/latex_entrada.py` e segue pelo mesmo motor. Em LaTeX, `xy` é x·y; uma sequência de
   letras só vira um nome se for conhecida (comando ou variável do usuário).
+- **Referências da F2:** microfita, stripline e rede L conferidas com os exemplos 3.6, 3.7 e
+  5.1 do Pozar (*Microwave Engineering*); CPW pela fórmula de integrais elípticas (no ar com
+  k = 1/√2, Z0 = 30π). Os testes ficam em `core/tests/test_f2.py`.
+- **Atenuação por chuva (ITU-R P.838)** ficou para depois: precisa da tabela oficial de
+  coeficientes k e α, que será transcrita da recomendação, não de memória.
+- **Solve:** cada fórmula é isolada simbolicamente uma vez por incógnita (com cache) e só depois
+  recebe os números. Resolver já com os números substituídos podia travar o SymPy. Se não houver
+  forma fechada, usa `nsolve`.
+- **Simplificação:** expressões muito grandes (mais de 60 operações) não passam por `simplify`,
+  que podia levar minutos. Com decimais na entrada, o que aparece é o valor aproximado, e
+  `simplify` nem roda.
+- **Testes de ponta a ponta** usam a porta 4391 (`CALCENG_PORTA` muda), para não pegar o
+  servidor de outro projeto na 4173 por engano.
 - **scikit-rf** não vem no Pyodide: na F4, o wheel (Python puro) será empacotado localmente.
 - **Tauri** exige Rust e as ferramentas de build do Visual Studio (ambos gratuitos), a instalar
   na F9.

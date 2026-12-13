@@ -589,3 +589,94 @@ math-field::part(virtual-keyboard-toggle) {
     font-size: 0.95rem;
   }
 }
+
+/* ------------------------------------------------------------ Solve */
+
+.solve-equacao {
+  font-size: 1.15rem;
+  text-align: center;
+  overflow-x: auto;
+  padding: 8px 0;
+}
+
+.solve-dica {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--suave);
+}
+
+.solve-tabela {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.solve-tabela td {
+  padding: 4px;
+  vertical-align: middle;
+}
+
+.solve-tabela tr.incognita input[type="text"] {
+  border-style: dashed;
+  border-color: var(--destaque);
+}
+
+.solve-var {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.solve-tabela small {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--suave);
+}
+
+.solve-tabela input[type="text"] {
+  width: 100%;
+  font: 0.95rem var(--mono);
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--borda);
+  background: var(--painel);
+  color: var(--texto);
+}
+
+.solve-unidade {
+  font: 0.8rem var(--mono);
+  color: var(--suave);
+  white-space: nowrap;
+}
+
+.solve-resultado.erro {
+  color: var(--erro);
+}
+
+.solve-solucao {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px;
+  border: 1px solid var(--ok);
+  border-radius: 8px;
+  font-size: 1.1rem;
+}
+
+.solve-solucao button,
+.painel-acoes .primario {
+  border: 1px solid var(--borda);
+  background: var(--painel);
+  border-radius: 6px;
+  padding: 6px 10px;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.painel-acoes .primario {
+  background: var(--destaque);
+  color: var(--destaque-texto);
+  border-color: var(--destaque);
+  font-weight: 600;
+}
