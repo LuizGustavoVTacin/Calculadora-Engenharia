@@ -114,3 +114,12 @@ export function estadoGrafico(): unknown {
 export function salvarEstadoGrafico(valor: unknown): void {
   gravar("grafico", valor);
 }
+
+/** Carta de Smith, arquivo Touchstone e amplificador do painel de micro-ondas. */
+export function estadoRedes(): unknown {
+  return ler<unknown>("redes", {});
+}
+
+export function salvarEstadoRedes(valor: unknown): void {
+  gravar("redes", valor);
+}

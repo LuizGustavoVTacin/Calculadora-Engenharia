@@ -16,7 +16,7 @@
 
 | Parte | Ferramenta |
 |---|---|
-| Núcleo | Python: SymPy, mpmath, NumPy, SciPy, scikit-rf (F4), numpy-financial (F7) |
+| Núcleo | Python: SymPy, mpmath, NumPy (redes de micro-ondas e Touchstone implementados no próprio núcleo), numpy-financial (F7) |
 | Execução no app | Pyodide (Python 3.14 em WebAssembly), num Web Worker |
 | Interface | TypeScript + Vite, KaTeX; MathLive (F1), Plotly.js (F3), JSXGraph (F8) |
 | Offline | Service worker (vite-plugin-pwa / Workbox) pré-carregando tudo |
@@ -31,7 +31,7 @@
 | **F1** | Telas Home e CAS, modos Textbook/Algébrico/RPN, histórico, variáveis, listas, complexos, catálogo de comandos, teclado virtual | **Concluída** |
 | **F2** | Telecom I: conversões de RF, linhas de transmissão, enlace, ruído + Solve integrado às fórmulas | **Concluída** |
 | **F3** | Gráficos (funções, paramétricas, polares, sequências, inequações) com visão Tabela e sliders + antenas e arranjos | **Concluída** |
-| **F4** | Carta de Smith, parâmetros S, Touchstone, guias de onda | |
+| **F4** | Carta de Smith, parâmetros S, Touchstone, guias de onda | **Concluída** |
 | **F5** | Matrizes, polinômios e frações parciais, teoria dos números, EDOs, transformadas, cálculo vetorial, triângulos | |
 | **F6** | Estatística e inferência | |
 | **F7** | Finanças (TVM, VPL/TIR, Price/SAC, taxas) | |
@@ -103,6 +103,22 @@ constantes, catálogo de comandos.
   dipolo de meia onda (73,08 Ω; 1,641 = 2,15 dBi), onda inteira (D0 = 2,41), patch do exemplo
   14.1. Dolph-Chebyshev testado pela propriedade (todos os lóbulos secundários a −R dB).
   `dipoler` é referida ao máximo de corrente (Balanis); `dipolerin` dá a resistência no centro.
-- **scikit-rf** não vem no Pyodide: na F4, o wheel (Python puro) será empacotado localmente.
+- **Sem scikit-rf (decisão da F4):** o scikit-rf 2.3 exige SciPy e pandas, o que somaria dezenas
+  de MB ao pacote offline e atrasaria a abertura do app, para usar uma parte pequena dele. As
+  conversões S/Z/Y/ABCD/T, estabilidade, ganhos, círculos, tocos e a leitura de Touchstone foram
+  implementadas no núcleo (`funcoes/redes.py` simbólico, `microondas.py` numérico e vetorizado na
+  frequência) e conferidas com o Pozar: exemplos 12.2 e 12.3 (K = 1,195, ΓS = 0,872∠123,4°,
+  ΓL = 0,876∠61,0°, MAG = 16,7 dB), 5.2 (tocos a 0,110λ e 0,259λ; o teste confere que a admitância
+  vira Y0) e 3.1 (αd = 0,119 Np/m, αc = 0,050 Np/m).
+- **Matrizes exatas:** inverter matrizes de exponenciais exatas (0.72∠-116° vira e^{-29πi/45})
+  podia travar o SymPy por minutos. Matrizes numéricas com entradas complicadas viram decimais de
+  30 dígitos antes das contas; entradas simples (0, 1, 1/3) continuam exatas no CAS.
+- **Touchstone:** número de portas pela extensão `.sNp` ou por `[Number of Ports]`; no quadripolo a
+  ordem do arquivo é 11 21 12 22 (ou 12_21 na 2.0); Y e Z vêm normalizados por R na 1.x e em
+  ohms/siemens na 2.0; o bloco de ruído é detectado pela frequência que volta a cair e ignorado.
+  Referências diferentes por porta e matrizes Lower/Upper ainda não são suportadas.
+- **Guia circular:** o mpmath conta x = 0 como primeiro zero de J0′; o TE01 usa p′01 = 3,8317.
+- **Carta de Smith:** traço `scattersmith` do Plotly (impedância normalizada). Círculos no plano Γ
+  são enviados como z = (1 + Γ)/(1 − Γ), sem os pontos com |Γ| > 1.
 - **Tauri** exige Rust e as ferramentas de build do Visual Studio (ambos gratuitos), a instalar
   na F9.

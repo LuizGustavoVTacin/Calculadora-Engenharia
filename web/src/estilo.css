@@ -989,3 +989,136 @@ math-field::part(virtual-keyboard-toggle) {
     border-bottom: 1px solid var(--borda);
   }
 }
+
+/* ------------------------------------------------------------ micro-ondas */
+
+.plots {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+}
+
+.plots[data-quantos="3"] {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr);
+}
+
+.plots[data-quantos="3"] .plot:first-child {
+  grid-column: 1 / -1;
+}
+
+.plots[data-quantos="2"] {
+  grid-template-columns: 1fr 1fr;
+}
+
+.tabela-resultado,
+.tabela-tocos {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.8rem;
+}
+
+.tabela-resultado th,
+.tabela-tocos th {
+  text-align: left;
+  font-weight: 400;
+  color: var(--suave);
+  padding: 2px 8px 2px 0;
+}
+
+.tabela-resultado td,
+.tabela-tocos td {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  padding: 2px 0;
+  text-align: right;
+}
+
+.tabela-tocos caption {
+  text-align: left;
+  font-size: 0.75rem;
+  color: var(--suave);
+  padding-top: 6px;
+}
+
+.tabela-tocos th {
+  text-align: right;
+}
+
+.ts-info,
+.amp-resultado,
+.item-resultado {
+  display: grid;
+  gap: 8px;
+}
+
+.item-resultado:empty {
+  display: none;
+}
+
+.ts-parametros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  font-size: 0.85rem;
+}
+
+.ts-frequencia {
+  display: grid;
+  gap: 6px;
+}
+
+.ts-frequencia output {
+  font-family: var(--mono);
+  font-weight: 700;
+}
+
+.amp-entradas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.amp-entradas .campo {
+  min-width: 0;
+}
+
+.amp-entradas input {
+  font-family: var(--mono);
+  width: 100%;
+  min-width: 0;
+}
+
+.grafico-lateral > * {
+  min-width: 0;
+}
+
+.amp-veredito {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border: 1px solid currentColor;
+}
+
+.amp-veredito.estavel {
+  color: var(--ok);
+}
+
+.amp-veredito.instavel {
+  color: var(--erro);
+}
+
+@media (max-width: 720px) {
+  .plots[data-quantos="2"],
+  .plots[data-quantos="3"] {
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+    grid-auto-rows: minmax(260px, 1fr);
+    overflow-y: auto;
+  }
+}

@@ -114,6 +114,69 @@ export type RespostaTabela =
     }
   | { ok: false; erro: string };
 
+// ---------------------------------------------------------------- micro-ondas
+
+type Falha = { ok: false; erro: string };
+
+export interface ParametroS {
+  re: Numeros;
+  im: Numeros;
+  db: Numeros;
+  fase: Numeros;
+}
+
+export interface AnaliseRede {
+  ok: true;
+  portas: number;
+  z0: number;
+  pontos: number;
+  f: number[];
+  parametro: string;
+  formato: string;
+  versao: string;
+  s: Record<string, ParametroS>;
+  quadripolo?: { k: Numeros; mu: Numeros; delta: Numeros; gmax_db: Numeros; incondicional: boolean[] };
+}
+
+export interface InfoGama {
+  gama: [number, number];
+  modulo: number;
+  angulo: number;
+  z: [number, number] | null;
+  vswr: number | null;
+  rl_db: number | null;
+}
+
+export interface CirculoSmith {
+  re: Numeros;
+  im: Numeros;
+}
+
+export type ItemSmith = { id: string } & (
+  | ({ ok: true; zl: [number, number] | null; circulo: CirculoSmith; tocos: { d: number; aberto: number; curto: number }[] } & InfoGama)
+  | { ok: false; erro: string }
+);
+
+export type RespostaSmith = { ok: true; z0: number; itens: ItemSmith[] } | Falha;
+export type RespostaTouchstone = AnaliseRede | Falha;
+
+export type RespostaAmplificador =
+  | {
+      ok: true;
+      delta: [number, number];
+      delta_mod: number;
+      k: number;
+      mu: number;
+      gmax_db: number;
+      tipo_ganho: "MAG" | "MSG";
+      incondicional: boolean;
+      gtu_db: number | null;
+      circulos: Partial<Record<"entrada" | "saida", { centro: [number, number]; raio: number; estavel_dentro: boolean; pontos: CirculoSmith }>>;
+      gs?: InfoGama;
+      gl?: InfoGama;
+    }
+  | Falha;
+
 /** Funções de `calceng.api` que a interface pode chamar. */
 export type FuncaoApi =
   | "avaliar_json"
@@ -127,7 +190,10 @@ export type FuncaoApi =
   | "formulas_json"
   | "resolver_formula_json"
   | "grafico_json"
-  | "tabela_json";
+  | "tabela_json"
+  | "touchstone_json"
+  | "smith_json"
+  | "amplificador_json";
 
 export type Pedido =
   | { id: number; tipo: "iniciar"; base: string }

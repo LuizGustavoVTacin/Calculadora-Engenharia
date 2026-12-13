@@ -4,7 +4,7 @@ Calculadora de engenharia completa, inspirada nas capacidades da HP Prime, com f
 **telecomunicações e antenas**. Funciona **100% offline** e só usa ferramentas gratuitas e de
 código aberto.
 
-> Estado: **F3 – Gráficos, antenas e arranjos** concluída. Veja o [plano de execução](docs/PLANO.md).
+> Estado: **F4 – Carta de Smith, parâmetros S, Touchstone e guias de onda** concluída. Veja o [plano de execução](docs/PLANO.md).
 
 ## Arquitetura
 
@@ -76,6 +76,10 @@ como nas HP: `2` ENTER `3` `+`).
 | Constantes | `c0`, `mu0`, `eps0`, `eta0`, `kB`, `qe`, `T0` (290 K), `Rearth` |
 | Antenas | `dipoler(0.5)`, `dipolerin(0.1)`, `dipoled(0.5)`, `monopoler(0.25)`, `loopr(0.1)`, `patch(10e9, 2.2, 1.588e-3)`, `helixd(10, 1, 0.25)`, `dishgain(1.2, 12e9)`, `aeff(20, 10e9)`, `dkraus(30°, 30°)`, `farfield(1.2, 12e9)`, `plf(45°)` |
 | Arranjos | `af(8, 0.5, 0, pi/2)`, `afw(chebw(10, 26), 0.5, 0, θ)`, `binomw(5)`, `chebw(10, 26)`, `scanbeta(0.5, 60°)`, `gratingd(60°)`, `arrayd(10, 0.5)`, `arrayhpbw(10, 0.5)` |
+| Redes (S, Z, Y, ABCD, T) | `s2z(S)`, `z2s(Z)`, `s2y(S)`, `s2abcd(S)`, `abcd2s(abcdseries(20) * abcdtl(50, pi/2))`, `s2t(S)`, `abcdshunt(1/100)` |
+| Amplificadores | `rollett(S)`, `stabmu(S)`, `sdelta(S)`, `gmax(S)`, `conjmatch(S)`, `gtrans(S, ΓS, ΓL)`, `gammain(S, ΓL)`, `stabcircin(S)`, `stabcircout(S)` |
+| Casamento | `stubmatch(60 - 80i, 50)` (toco em paralelo: d, toco aberto e em curto, em λ) |
+| Guias de onda | `wgfc(22.86e-3, 10.16e-3, 1, 0)`, `wgbeta`, `wglambdag`, `wgzte`, `wgztm`, `wgalphac`, `wgalphad`, `wgmodes(a, b, fmax)`, `cwfcte(a, 1, 1)`, `cwfctm(a, 0, 1)` |
 
 O botão **Fx** abre o **Solve**: escolha uma fórmula (Friis, FSPL, EIRP, Fresnel, horizonte,
 λ, VSWR, perda de retorno, efeito pelicular, λ/4, coaxial, área efetiva, refletor parabólico,
@@ -91,6 +95,20 @@ valor (`a*sin(b*x)`) viram **sliders**. Zoom e arraste recalculam as curvas na n
 visão **Tabela** lista os valores de cada traço. Os **modelos** prontos incluem padrões de
 dipolo e de arranjos (uniforme, binomial, Dolph-Chebyshev e varredura do feixe). Ângulos seguem a
 unidade da calculadora; com "polar como antena", 0° fica no topo.
+
+O botão **S** abre o painel de **micro-ondas**:
+- *Carta de Smith*: cargas (em Ω ou como Γ, aceitando variáveis e prefixos SI) com Γ, VSWR,
+  perda de retorno, círculo de VSWR constante e as duas soluções de casamento com toco em
+  paralelo.
+- *Touchstone*: abre arquivos `.s1p`, `.s2p`, … (versões 1.x e 2.0; S, Y ou Z; RI, MA ou DB),
+  lidos no próprio aparelho. Mostra |Sij| em dB × frequência, a carta de Smith dos parâmetros de
+  reflexão e, nos quadripolos, a estabilidade (K e μ) e o ganho máximo em cada frequência.
+- *Amplificador*: com os parâmetros S do transistor (digitados ou trazidos do Touchstone),
+  mostra a estabilidade, o MAG/MSG, o casamento conjugado simultâneo (ΓS, ΓL) e os círculos de
+  estabilidade na carta de Smith.
+
+Nas expressões, matrizes S usam a sintaxe `[[S11, S12], [S21, S22]]`, com polares se quiser:
+`S := [[0.72∠-116°, 0.03∠57°], [2.6∠76°, 0.73∠-54°]]`, depois `rollett(S)` ou `conjmatch(S)`.
 
 O botão **Cat** abre o catálogo com todos os comandos, descrição e exemplo. Em **⚙** ficam o
 formato numérico (padrão, fixo, científico, engenharia), as casas decimais e a forma dos

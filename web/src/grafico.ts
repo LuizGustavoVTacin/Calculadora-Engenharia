@@ -76,9 +76,11 @@ function novoTraco(id: number, tipo: TipoTraco, expr = "", cor = id - 1): TracoU
 // Paleta categórica validada (ordem fixa; passa nos testes de daltonismo nos dois temas).
 const CORES_CLARO = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
 const CORES_ESCURO = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"];
-const escuro = () => window.matchMedia("(prefers-color-scheme: dark)").matches;
-const cor = (t: TracoUI) => (escuro() ? CORES_ESCURO : CORES_CLARO)[t.cor % 8];
-const css = (nome: string) => getComputedStyle(document.documentElement).getPropertyValue(nome).trim();
+export const escuro = () => window.matchMedia("(prefers-color-scheme: dark)").matches;
+/** Cor da posição k da paleta categórica, no tema atual. */
+export const corSlot = (k: number) => (escuro() ? CORES_ESCURO : CORES_CLARO)[k % 8];
+const cor = (t: TracoUI) => corSlot(t.cor);
+export const css = (nome: string) => getComputedStyle(document.documentElement).getPropertyValue(nome).trim();
 
 // ------------------------------------------------------------------ descrição dos tipos
 
@@ -114,7 +116,7 @@ function lerNumero(texto: string): number | null {
   return v;
 }
 
-function formatar(v: number | null): string {
+export function formatar(v: number | null): string {
   if (v === null) return "—";
   if (v === 0) return "0";
   const d = Math.min(config.digitos, 15);
@@ -269,7 +271,7 @@ const MODELOS: Modelo[] = [
 // ------------------------------------------------------------------ painel
 
 let plotlyCarregando: Promise<Plotly> | null = null;
-const carregarPlotly = () =>
+export const carregarPlotly = () =>
   (plotlyCarregando ??= import("plotly.js-dist-min").then((m) => (m.default ?? m) as Plotly));
 
 export interface AcoesGrafico {

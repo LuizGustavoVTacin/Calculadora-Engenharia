@@ -294,3 +294,66 @@ test("Gráficos: modelo de arranjo em polar (dB), sequência e região", async (
   await page.screenshot({ path: "test-results/grafico-regiao.png" });
   expect(externas).toEqual([]);
 });
+
+// Quadripolo de teste em Touchstone 1.1 (ordem 11 21 12 22), com bloco de ruído no fim.
+const S2P = `! FET de teste
+# GHz S MA R 50
+2 0.80 -90 3.10 110 0.04 40 0.75 -45
+4 0.72 -116 2.60 76 0.03 57 0.73 -54
+6 0.65 -140 2.10 50 0.03 60 0.70 -70
+! dados de ruído
+2 0.5 0.6 60 0.3
+4 0.7 0.5 120 0.25
+`;
+
+test("Micro-ondas: Smith, Touchstone e amplificador", async ({ page }) => {
+  const externas = await abrir(page);
+  await page.evaluate(() => localStorage.removeItem("calceng.redes"));
+  await page.locator("#abrir-redes").click();
+  const painel = page.locator("#painel-redes");
+
+  // carta de Smith: carga padrão 60 − j80 Ω
+  const p1 = painel.locator('.traco[data-id="1"]');
+  await expect(p1.locator(".tabela-resultado")).toContainText("1.2 − 1.6j");
+  await expect(p1.locator(".tabela-tocos tr")).toHaveCount(3); // cabeçalho + 2 soluções
+  await expect(painel.locator(".plot .main-svg").first()).toBeAttached();
+  await p1.locator('input[name="valor"]').fill("50");
+  await expect(p1.locator(".tabela-resultado")).toContainText("VSWR1");
+  await p1.locator('input[name="valor"]').fill("x x");
+  await expect(p1.locator(".traco-erro")).toContainText("Erro");
+
+  // Touchstone lido no aparelho
+  await painel.locator('[data-aba="touchstone"]').click();
+  await painel.locator('input[name="arquivo"]').setInputFiles({
+    name: "fet.s2p", mimeType: "text/plain", buffer: Buffer.from(S2P),
+  }); // prettier-ignore
+  await expect(painel.locator(".ts-info")).toContainText("2 a 6 GHz");
+  await expect(painel.locator(".plot")).toHaveCount(3);
+  await painel.locator('input[name="frequencia"]').fill("1");
+  await expect(painel.locator(".ts-frequencia output")).toHaveText("4 GHz");
+  await expect(painel.locator(".ts-frequencia")).toContainText("MAG");
+
+  // leva os parâmetros de 4 GHz (Pozar, exemplo 12.3) ao amplificador
+  await painel.locator("button", { hasText: "Projetar amplificador" }).click();
+  await expect(painel.locator('input[name="s21"]')).toHaveValue("2.6∠76°");
+  await expect(painel.locator(".amp-veredito")).toContainText("Incondicionalmente estável");
+  await expect(painel.locator(".amp-resultado")).toContainText("MAG (ganho máximo disponível)16.71019");
+  await page.screenshot({ path: "test-results/amplificador.png" });
+
+  // transistor potencialmente instável (Pozar, exemplo 12.2)
+  for (const [p, v] of [["s11", "0.869∠-159°"], ["s12", "0.031∠-9°"], ["s21", "4.25∠61°"], ["s22", "0.507∠-117°"]]) {
+    await painel.locator(`input[name="${p}"]`).fill(v);
+  }
+  await expect(painel.locator(".amp-veredito")).toContainText("Potencialmente instável");
+  await expect(painel.locator(".amp-resultado")).toContainText("MSG");
+  await page.screenshot({ path: "test-results/amplificador-instavel.png" });
+
+  // ao reabrir, volta na mesma aba com o mesmo arquivo
+  await painel.locator(".fechar").click();
+  await page.locator("#abrir-redes").click();
+  await expect(painel.locator('[data-aba="amplificador"]')).toHaveAttribute("aria-selected", "true");
+  await painel.locator('[data-aba="touchstone"]').click();
+  await expect(painel.locator(".ts-info")).toContainText("fet.s2p");
+  await page.screenshot({ path: "test-results/touchstone.png" });
+  expect(externas).toEqual([]);
+});

@@ -8,9 +8,12 @@ import type {
   Opcoes,
   Pedido,
   Resposta,
+  RespostaAmplificador,
   RespostaGrafico,
+  RespostaSmith,
   RespostaSolve,
   RespostaTabela,
+  RespostaTouchstone,
   Resultado,
   Variavel,
 } from "./tipos";
@@ -99,6 +102,19 @@ export class Motor {
   /** Visão Tabela (ver `calceng.grafico.tabela`). */
   async tabela(pedido: object, opcoes: Opcoes): Promise<RespostaTabela> {
     return JSON.parse(await this.chamar("tabela_json", JSON.stringify(pedido), JSON.stringify(opcoes)));
+  }
+
+  /** Lê um arquivo Touchstone (texto); `nome` dá o número de portas pela extensão (.s2p). */
+  async touchstone(texto: string, nome: string): Promise<RespostaTouchstone> {
+    return JSON.parse(await this.chamar("touchstone_json", texto, nome));
+  }
+
+  async smith(pedido: object): Promise<RespostaSmith> {
+    return JSON.parse(await this.chamar("smith_json", JSON.stringify(pedido)));
+  }
+
+  async amplificador(pedido: object): Promise<RespostaAmplificador> {
+    return JSON.parse(await this.chamar("amplificador_json", JSON.stringify(pedido)));
   }
 
   private async chamar(funcao: FuncaoApi, ...args: string[]): Promise<string> {
