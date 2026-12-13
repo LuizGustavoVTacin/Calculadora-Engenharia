@@ -4,7 +4,7 @@ Calculadora de engenharia completa, inspirada nas capacidades da HP Prime, com f
 **telecomunicações e antenas**. Funciona **100% offline** e só usa ferramentas gratuitas e de
 código aberto.
 
-> Estado: **F0 – Fundação** concluída. Veja o [plano de execução](docs/PLANO.md).
+> Estado: **F1 – Calculadora principal** concluída. Veja o [plano de execução](docs/PLANO.md).
 
 ## Arquitetura
 
@@ -43,15 +43,37 @@ npm run build      # gera web/dist (baixa os pacotes Python uma única vez para 
 npm run test:e2e   # testa no Edge, inclusive em modo avião
 ```
 
-`npm run dev` e `npm run build` executam antes `scripts/preparar-python.mjs`. Esse script copia o
-Pyodide, baixa os pacotes Python com conferência de SHA-256 e empacota `core/calceng`. É o único
-passo que usa a internet, e só na primeira vez.
+`npm run dev` e `npm run build` executam antes `npm run preparar`:
+- `scripts/preparar-python.mjs` copia o Pyodide, baixa os pacotes Python com conferência de
+  SHA-256 e empacota `core/calceng`;
+- `scripts/preparar-ativos.mjs` copia as fontes do MathLive (modo Textbook).
+
+Baixar os pacotes é o único passo que usa a internet, e só na primeira vez.
 
 ## Usando
 
-Digite expressões como `2^10`, `diff(x^3, x)`, `integrate(x*sin(x), x)`, `(1+2j)(3-j)`,
-`dbm2w(30)`, `w2dbm(2)`, `wavelength(2.4e9, 4.4)`. Os botões **RAD/DEG** e **EXATO/APROX**
-mudam o modo de ângulo e o resultado em destaque.
+**Telas:** *Home* (numérica: todo nome precisa de valor, resultado decimal) e *CAS* (simbólica,
+resultado exato). Cada uma tem seu histórico; variáveis e funções são compartilhadas.
+
+**Modos de entrada:** *ALG* (texto), *TXT* (fórmula como no livro, com MathLive) e *RPN* (pilha,
+como nas HP: `2` ENTER `3` `+`).
+
+| Sintaxe | Exemplo |
+|---|---|
+| Variável / função | `R := 50`, `f(x) := x^2 + 1`, `2.4e9 ▶ f0`, `purge(R)` |
+| Último resultado | `Ans * 2` |
+| Equações | `solve(x^2 - 5x + 6 = 0, x)`, `solve({x + y = 3, x - y = 1}, {x, y})` |
+| Cálculo | `diff(sin(x)^2, x)`, `integrate(x*sin(x), x, 0, pi)`, `sum(1/k^2, k, 1, oo)` |
+| Listas (elemento a elemento) | `{1, 2, 3} * 2`, `w2dbm({0.001, 1, 10})`, `seq(k^2, k, 1, 5)` |
+| Matrizes | `[[1, 2], [3, 4]]^-1`, `det([[1, 2], [3, 4]])` |
+| Complexos | `(1 + 2j)(3 - j)`, `10∠45°`, `abs(3 + 4i)`, `arg(i)` |
+| Ângulos | `sin(30°)` funciona em qualquer modo |
+| RF | `dbm2w(30)`, `w2dbm(2)`, `db2lin(3)`, `lin2db(2)`, `wavelength(2.4e9, 4.4)` |
+
+O botão **Cat** abre o catálogo com todos os comandos, descrição e exemplo. Em **⚙** ficam o
+formato numérico (padrão, fixo, científico, engenharia), as casas decimais e a forma dos
+complexos (retangular ou polar). Tudo (configurações, histórico, variáveis, pilha) fica salvo
+no aparelho.
 
 Convenções: `log(x)` é base 10, `ln(x)` é natural, `log(x, b)` usa a base `b`; `i` e `j` são
-a unidade imaginária.
+a unidade imaginária. Decimais digitados são tratados como frações exatas (`0.1 + 0.2` = `0.3`).

@@ -28,7 +28,7 @@
 | Fase | Entrega | Estado |
 |---|---|---|
 | **F0** | Repositório, núcleo com testes, app com Pyodide empacotado localmente, teste offline, CI | **Concluída** |
-| **F1** | Telas Home e CAS, modos Textbook/Algébrico/RPN, histórico, variáveis, listas, complexos, catálogo de comandos, teclado virtual | |
+| **F1** | Telas Home e CAS, modos Textbook/Algébrico/RPN, histórico, variáveis, listas, complexos, catálogo de comandos, teclado virtual | **Concluída** |
 | **F2** | Telecom I: conversões de RF, linhas de transmissão, enlace, ruído + Solve integrado às fórmulas | |
 | **F3** | Gráficos (funções, paramétricas, polares, sequências, inequações) com visão Tabela e sliders + antenas e arranjos | |
 | **F4** | Carta de Smith, parâmetros S, Touchstone, guias de onda | |
@@ -67,6 +67,13 @@ constantes, catálogo de comandos.
   aspas, `__`, acesso a atributos, `lambda` e `import`, remove os builtins e tira do namespace as
   funções do SymPy que interpretam texto.
 - **Limite de tempo:** um cálculo que passe de 30 s faz o worker ser descartado e recriado.
+- **Decimais exatos:** `0.1` é lido como 1/10. As contas são exatas e o valor decimal só aparece
+  na hora de mostrar, sem lixo de ponto flutuante.
+- **Nomes:** só os comandos documentados no catálogo são protegidos. Os demais nomes do SymPy
+  (ex.: `Gt`, `Lt`) podem ser variáveis do usuário.
+- **Textbook:** o LaTeX do MathLive é convertido para a sintaxe algébrica por
+  `calceng/latex_entrada.py` e segue pelo mesmo motor. Em LaTeX, `xy` é x·y; uma sequência de
+  letras só vira um nome se for conhecida (comando ou variável do usuário).
 - **scikit-rf** não vem no Pyodide: na F4, o wheel (Python puro) será empacotado localmente.
 - **Tauri** exige Rust e as ferramentas de build do Visual Studio (ambos gratuitos), a instalar
   na F9.

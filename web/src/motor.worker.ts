@@ -2,11 +2,20 @@
 // Roda o Python (Pyodide + núcleo calceng) fora da thread da interface.
 // Tudo é carregado dos arquivos do próprio app: nenhum acesso à internet.
 
-import type { Pedido, Resposta } from "./tipos";
+import type { FuncaoApi, Pedido, Resposta } from "./tipos";
 
-type AvaliarJson = (entrada: string, opcoes: string) => string;
+const PERMITIDAS: ReadonlySet<FuncaoApi> = new Set<FuncaoApi>([
+  "avaliar_json",
+  "avaliar_latex_json",
+  "variaveis_json",
+  "apagar_variavel",
+  "exportar_sessao_json",
+  "importar_sessao_json",
+  "limpar_sessao",
+  "catalogo_json",
+]);
 
-let avaliarJson: AvaliarJson | undefined;
+let api: Record<FuncaoApi, (...args: string[]) => unknown> | undefined;
 
 async function iniciar(base: string): Promise<string> {
   const indexURL = new URL("pyodide/", base).href;
@@ -19,10 +28,13 @@ async function iniciar(base: string): Promise<string> {
   pyodide.unpackArchive(await resposta.arrayBuffer(), "zip", { extractDir: "/home/pyodide/app" });
   pyodide.runPython("import sys; sys.path.insert(0, '/home/pyodide/app')");
 
-  const api = pyodide.pyimport("calceng.api");
-  avaliarJson = api.avaliar_json as AvaliarJson;
-  avaliarJson("1+1", "{}"); // aquece o SymPy: a primeira conta é a mais lenta
-  return pyodide.runPython("import sys, calceng; f'calceng {calceng.__version__} · Python {sys.version.split()[0]}'");
+  const modulo = pyodide.pyimport("calceng.api");
+  api = Object.fromEntries([...PERMITIDAS].map((nome) => [nome, modulo[nome]])) as typeof api;
+  api!.avaliar_json("1+1", "{}"); // aquece o SymPy: a primeira conta é a mais lenta
+  api!.limpar_sessao();
+  return pyodide.runPython(
+    "import sys, calceng; f'calceng {calceng.__version__} · Python {sys.version.split()[0]}'",
+  );
 }
 
 self.onmessage = async (evento: MessageEvent<Pedido>) => {
@@ -32,9 +44,9 @@ self.onmessage = async (evento: MessageEvent<Pedido>) => {
     if (pedido.tipo === "iniciar") {
       resposta = { id: pedido.id, ok: true, valor: await iniciar(pedido.base) };
     } else {
-      if (!avaliarJson) throw new Error("motor ainda não iniciado");
-      const json = avaliarJson(pedido.entrada, JSON.stringify(pedido.opcoes));
-      resposta = { id: pedido.id, ok: true, valor: JSON.parse(json) };
+      if (!api) throw new Error("motor ainda não iniciado");
+      if (!PERMITIDAS.has(pedido.funcao)) throw new Error(`função não permitida: ${pedido.funcao}`);
+      resposta = { id: pedido.id, ok: true, valor: api[pedido.funcao](...pedido.args) };
     }
   } catch (erro) {
     resposta = { id: pedido.id, ok: false, erro: erro instanceof Error ? erro.message : String(erro) };

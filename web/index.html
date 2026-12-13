@@ -10,37 +10,48 @@
   <body>
     <div id="app">
       <header class="barra">
-        <h1>Calculadora de Engenharia</h1>
-        <div class="modos">
-          <button id="modo-angulo" class="chave" type="button" title="Unidade de ângulo">RAD</button>
-          <button id="modo-resultado" class="chave" type="button" title="Resultado exato ou aproximado">
-            EXATO
-          </button>
-          <span id="estado" class="estado carregando" role="status">Carregando motor…</span>
+        <nav class="abas" role="tablist" aria-label="Tela">
+          <button id="vista-home" type="button" role="tab" title="Home: cálculo numérico">Home</button>
+          <button id="vista-cas" type="button" role="tab" title="CAS: cálculo simbólico">CAS</button>
+        </nav>
+        <div class="ferramentas">
+          <div class="segmentado" role="group" aria-label="Modo de entrada">
+            <button type="button" data-entrada="alg" title="Algébrico: digitar como texto">ALG</button>
+            <button type="button" data-entrada="txt" title="Textbook: fórmula como no livro">TXT</button>
+            <button type="button" data-entrada="rpn" title="RPN: pilha, como nas HP">RPN</button>
+          </div>
+          <button id="abrir-catalogo" type="button" class="icone" title="Catálogo de comandos">Cat</button>
+          <button id="abrir-variaveis" type="button" class="icone" title="Variáveis e funções">x=</button>
+          <button id="alternar-teclado" type="button" class="icone" title="Mostrar/ocultar teclado">⌨</button>
+          <button id="abrir-config" type="button" class="icone" title="Configurações">⚙</button>
         </div>
       </header>
 
-      <main id="historico" class="historico" aria-live="polite">
-        <p class="dica">
-          Digite uma expressão e tecle <kbd>Enter</kbd>. Exemplos: <code>2^10</code>,
-          <code>diff(x^3, x)</code>, <code>(1+2j)(3-j)</code>, <code>dbm2w(30)</code>,
-          <code>wavelength(2.4e9)</code>. <kbd>↑</kbd>/<kbd>↓</kbd> navegam no histórico; clique em um
-          resultado para reutilizá-lo.
-        </p>
-      </main>
+      <div class="status">
+        <button id="modo-angulo" type="button" class="chip" title="Unidade de ângulo (clique para trocar)">RAD</button>
+        <button id="info-formato" type="button" class="chip" title="Formato numérico (clique para configurar)"></button>
+        <span id="estado" class="estado carregando" role="status">Carregando motor…</span>
+      </div>
 
+      <main id="historico" class="historico" aria-live="polite"></main>
+      <main id="pilha" class="pilha" aria-live="polite" hidden></main>
+
+      <div id="aviso" class="aviso" role="alert" hidden></div>
       <form id="formulario" class="entrada" autocomplete="off">
-        <input
-          id="expressao"
-          type="text"
-          spellcheck="false"
-          autocapitalize="off"
-          placeholder="Expressão…"
-          aria-label="Expressão"
-          disabled
-        />
+        <div id="editor-host" class="editor-host">
+          <input
+            id="expressao"
+            type="text"
+            spellcheck="false"
+            autocapitalize="off"
+            placeholder="Expressão…"
+            aria-label="Expressão"
+            disabled
+          />
+        </div>
         <button id="calcular" type="submit" disabled>=</button>
       </form>
+      <div id="teclado" class="teclado" hidden></div>
     </div>
     <script type="module" src="./src/main.ts"></script>
   </body>

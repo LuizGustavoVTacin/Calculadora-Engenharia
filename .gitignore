@@ -12,6 +12,7 @@ web/dist/
 web/.cache/
 web/public/pyodide/
 web/public/py/
+web/public/mathlive/
 web/test-results/
 web/playwright-report/
 

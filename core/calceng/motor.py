@@ -1,7 +1,11 @@
 """Motor de avaliação de expressões.
 
-Converte o texto digitado em uma expressão SymPy e devolve o resultado exato,
-o aproximado e o LaTeX para exibição.
+Fluxo: texto → pré-processamento (entrada.py) → parser do SymPy com um namespace
+controlado → normalização → resultado exato e aproximado, em texto e LaTeX.
+
+Modos:
+- "cas":  simbólico; nomes desconhecidos viram símbolos; resultado exato.
+- "home": numérico; todo nome precisa ter valor; resultado aproximado.
 
 Segurança: o `parse_expr` do SymPy executa o código Python gerado a partir do
 texto. Por isso a entrada é validada antes (sem aspas, sem `__`, sem acesso a
@@ -15,7 +19,6 @@ import re
 from dataclasses import asdict, dataclass, field
 from tokenize import TokenError
 
-import mpmath
 import sympy as sp
 from sympy.parsing.sympy_parser import (
     convert_xor,
@@ -23,14 +26,22 @@ from sympy.parsing.sympy_parser import (
     implicit_application,
     implicit_multiplication,
     parse_expr,
+    rationalize,
     standard_transformations,
 )
-from sympy.printing.str import StrPrinter
 
 import calceng.funcoes  # noqa: F401  (registra as funções)
+from calceng.entrada import preprocessar, tem_decimal, validar
+from calceng.formatacao import FORMATOS, imprimir
+from calceng.funcoes.basicas import normalizar
+from calceng.lista import Lista
 from calceng.registro import REGISTRO
+from calceng.sessao import Definicao, Sessao
 
+# rationalize: 0.1 vira 1/10. As contas ficam exatas e o resultado é aproximado só
+# na hora de mostrar (sem lixo de ponto flutuante como 0.30000000000000004).
 TRANSFORMACOES = standard_transformations + (
+    rationalize,
     implicit_multiplication,
     implicit_application,
     function_exponentiation,
@@ -39,49 +50,66 @@ TRANSFORMACOES = standard_transformations + (
 
 # Nomes do SymPy que avaliam texto ou mexem fora da calculadora.
 _PROIBIDOS = {
-    "sympify",
-    "S",
-    "parse_expr",
-    "lambdify",
-    "var",
-    "symbols",
-    "Symbol",
-    "Dummy",
-    "init_printing",
-    "init_session",
-    "preview",
-    "pprint",
-    "print_latex",
-    "evaluate",
-    "exec",
-    "eval",
-    "open",
-    "Function",
-    "Wild",
-    "srepr",
-    "python",
-    "test",
-    "doctest",
-}
-# Nomes que o código gerado pelo parse_expr precisa encontrar.
-_NECESSARIOS = {"Symbol", "Integer", "Float", "Rational", "Function"}
+    "sympify", "S", "parse_expr", "lambdify", "var", "symbols", "Dummy", "Wild",
+    "init_printing", "init_session", "preview", "pprint", "print_latex", "evaluate",
+    "srepr", "python", "test", "doctest", "interactive_traversal", "pager_print",
+}  # fmt: skip
+# Letras que o SymPy exporta mas que engenheiros usam como variáveis (N espiras, Q fator…).
+_LIBERADOS = {"N", "O", "Q", "C", "beta", "gamma", "zeta", "lerchphi"}
 
-_RE_INVALIDO = re.compile(r"__|['\"`\\;]|\.\s*[A-Za-z_]|\blambda\b|\bimport\b")
+_ALIASES = {
+    "ln": sp.log,
+    "abs": sp.Abs,
+    "log10": lambda x: sp.log(x, 10),
+    "e": sp.E,
+    "i": sp.I,
+    "j": sp.I,
+    "inf": sp.oo,
+    "Lista": Lista,
+}
+
+# "Ͱ-Ͽ" = U+0370–U+03FF (letras gregas)
+_RE_NOME = r"[A-Za-zͰ-Ͽ][\wͰ-Ͽ]*"
+_RE_DEF_VAR = re.compile(rf"^\s*({_RE_NOME})\s*:=\s*(.+)$", re.S)
+_RE_DEF_FUN = re.compile(
+    rf"^\s*({_RE_NOME})\s*\(\s*({_RE_NOME}(?:\s*,\s*{_RE_NOME})*)\s*\)\s*:=\s*(.+)$", re.S
+)
+_RE_STO = re.compile(rf"^(.+)▶\s*({_RE_NOME})\s*$", re.S)
+_RE_PURGE = re.compile(rf"^\s*purge\s*\(\s*({_RE_NOME}(?:\s*,\s*{_RE_NOME})*)\s*\)\s*$")
 
 
 @dataclass
 class Opcoes:
+    modo: str = "cas"  # "cas" ou "home"
     angulo: str = "rad"  # "rad" ou "deg"
-    digitos: int = 12  # dígitos significativos do resultado aproximado
+    formato: str = "padrao"  # "padrao", "fixo", "cientifico", "engenharia"
+    digitos: int = 12  # dígitos significativos no formato padrão
+    casas: int = 4  # casas decimais nos formatos fixo, científico e engenharia
+    complexo: str = "ret"  # "ret" (a + b·i) ou "polar" (r∠θ)
 
     @classmethod
     def de_dict(cls, d: dict | None) -> Opcoes:
-        d = d or {}
-        angulo = d.get("angulo", "rad")
-        if angulo not in ("rad", "deg"):
-            raise ValueError(f"modo de ângulo inválido: {angulo}")
-        digitos = int(d.get("digitos", 12))
-        return cls(angulo=angulo, digitos=max(1, min(digitos, 100)))
+        d = dict(d or {})
+        op = cls(
+            modo=d.get("modo", "cas"),
+            angulo=d.get("angulo", "rad"),
+            formato=d.get("formato", "padrao"),
+            digitos=max(1, min(int(d.get("digitos", 12)), 100)),
+            casas=max(0, min(int(d.get("casas", 4)), 50)),
+            complexo=d.get("complexo", "ret"),
+        )
+        for campo, validos in [
+            ("modo", ("cas", "home")),
+            ("angulo", ("rad", "deg")),
+            ("formato", FORMATOS),
+            ("complexo", ("ret", "polar")),
+        ]:
+            if getattr(op, campo) not in validos:
+                raise ValueError(f"opção inválida: {campo}={getattr(op, campo)!r}")
+        return op
+
+    def para_dict(self) -> dict:
+        return asdict(self)
 
 
 @dataclass
@@ -91,30 +119,53 @@ class Resultado:
     exato: str = ""
     aproximado: str = ""
     latex: str = ""
+    latex_aproximado: str = ""
     erro: str = ""
     avisos: list[str] = field(default_factory=list)
+    definiu: str = ""  # nome da variável/função definida, se houve definição
 
     def para_dict(self) -> dict:
         return asdict(self)
 
 
-class _Impressora(StrPrinter):
-    """Imprime `i` para a unidade imaginária e floats sem zeros sobrando."""
+# ---------------------------------------------------------------- namespace
 
-    def __init__(self, digitos: int):
-        super().__init__({"full_prec": False})
-        self._digitos = digitos
+_BASE: dict | None = None
 
-    def _print_ImaginaryUnit(self, expr):
-        return "i"
 
-    def _print_Float(self, expr):
-        with mpmath.workdps(self._digitos + 5):
-            texto = mpmath.nstr(mpmath.mpf(expr), self._digitos, strip_zeros=True)
-        return texto[:-2] if texto.endswith(".0") else texto
+def _namespace_base() -> dict:
+    global _BASE
+    if _BASE is None:
+        ns: dict = {}
+        exec("from sympy import *", ns)  # namespace padrão do SymPy, como no parse_expr
+        for nome in _PROIBIDOS | _LIBERADOS:
+            ns.pop(nome, None)
+        ns.pop("__builtins__", None)
+        _BASE = ns
+    return _BASE
 
-    def _print_Exp1(self, expr):
-        return "e"
+
+# O que o código gerado pelo parser e pelo pré-processamento usa: não pode ser redefinido.
+_ESSENCIAIS = {
+    "Integer", "Float", "Rational", "Symbol", "Function", "Eq", "Matrix", "Lista",
+    "I", "E", "pi", "oo", "zoo", "nan", "Ans", "polar", "polar_", "grau_", "log", "purge",
+}  # fmt: skip
+
+
+def nomes_reservados() -> set[str]:
+    """Nomes que o usuário não pode redefinir: comandos documentados e essenciais.
+
+    Os demais nomes do SymPy (ex.: Gt, Lt, Sum) podem virar variáveis do usuário,
+    porque engenheiros usam muitos deles (Gt = ganho da antena transmissora).
+    """
+    from calceng.catalogo import nomes_embutidos
+
+    return _ESSENCIAIS | set(_ALIASES) | set(REGISTRO) | nomes_embutidos()
+
+
+def nomes_conhecidos() -> set[str]:
+    """Todos os nomes com significado (para o modo Textbook separar nomes de produtos)."""
+    return set(_namespace_base()) | nomes_reservados()
 
 
 def _log(x, base=None):
@@ -122,79 +173,182 @@ def _log(x, base=None):
     return sp.log(x, 10 if base is None else base)
 
 
-def _trig_graus(fn):
-    return lambda x: fn(x * sp.pi / 180)
-
-
-def _trig_inversa_graus(fn):
-    return lambda *a: fn(*a) * 180 / sp.pi
-
-
-def _namespace(opcoes: Opcoes) -> dict:
-    ns: dict = {}
-    exec("from sympy import *", ns)  # namespace padrão do SymPy, como no parse_expr
-    for nome in _PROIBIDOS - _NECESSARIOS:
-        ns.pop(nome, None)
+def _namespace(opcoes: Opcoes, sessao: Sessao, ocultar: tuple[str, ...] = ()) -> dict:
+    ns = dict(_namespace_base())
     ns["__builtins__"] = {}
+    ns.update(_ALIASES)
+    ns["log"] = _log
 
-    ns.update(
-        {
-            "ln": sp.log,
-            "log": _log,
-            "log10": lambda x: sp.log(x, 10),
-            "e": sp.E,
-            "i": sp.I,
-            "j": sp.I,
-            "inf": sp.oo,
-            "π": sp.pi,
-        }
-    )
-    if opcoes.angulo == "deg":
+    graus = opcoes.angulo == "deg"
+    para_rad = (sp.pi / 180) if graus else sp.Integer(1)
+    if graus:
         for nome in ("sin", "cos", "tan", "cot", "sec", "csc"):
-            ns[nome] = _trig_graus(getattr(sp, nome))
+            fn = getattr(sp, nome)
+            ns[nome] = lambda x, fn=fn: fn(x * sp.pi / 180)
         for nome in ("asin", "acos", "atan", "acot", "asec", "acsc", "atan2"):
-            ns[nome] = _trig_inversa_graus(getattr(sp, nome))
+            fn = getattr(sp, nome)
+            ns[nome] = lambda *a, fn=fn: fn(*a) * 180 / sp.pi
+        ns["arg"] = lambda z: sp.arg(z) * 180 / sp.pi
+    ns["grau_"] = sp.Integer(1) if graus else sp.pi / 180
+
+    def polar(r, theta):
+        return r * sp.exp(sp.I * theta * para_rad)
+
+    ns["polar"] = ns["polar_"] = polar
 
     for nome, info in REGISTRO.items():
         ns[nome] = info.funcao
+    ns.update(sessao.valores())
+    if sessao.ans is not None:
+        ns["Ans"] = sessao.ans
+    for nome in ocultar:
+        ns.pop(nome, None)
     return ns
 
 
-def _validar(entrada: str) -> str:
-    texto = entrada.strip()
-    if not texto:
-        raise ValueError("expressão vazia")
-    if len(texto) > 2000:
-        raise ValueError("expressão longa demais (máximo 2000 caracteres)")
-    m = _RE_INVALIDO.search(texto)
-    if m:
-        raise ValueError(f"trecho não permitido: {m.group(0)!r}")
-    return texto.replace("×", "*").replace("÷", "/").replace("−", "-").replace("√", "sqrt")
+# ---------------------------------------------------------------- avaliação
 
 
-def avaliar(entrada: str, opcoes: Opcoes | None = None) -> Resultado:
-    """Avalia uma expressão e devolve o resultado exato, aproximado e em LaTeX."""
+def _interpretar(texto: str, ns: dict, parametros: tuple[str, ...] = ()):
+    local = {p: sp.Symbol(p) for p in parametros}
+    valor = parse_expr(preprocessar(texto), local_dict=local, global_dict=ns,
+                       transformations=TRANSFORMACOES)  # fmt: skip
+    return normalizar(valor)
+
+
+def _simplificar(valor):
+    """Só números: mostrar na forma mais simples (ex.: (1+2i)(3-i) → 5 + 5i)."""
+    if isinstance(valor, Lista):
+        return Lista(*[_simplificar(v) for v in valor.args])
+    if isinstance(valor, sp.MatrixBase):
+        return valor.applyfunc(_simplificar) if not valor.free_symbols else valor
+    if isinstance(valor, sp.Expr) and not valor.free_symbols:
+        valor = sp.simplify(valor)
+        if valor.is_real is not True and valor.is_finite:
+            # complexo: forma retangular a + b·i, com cada parte simplificada
+            re_, im_ = valor.as_real_imag()
+            valor = sp.simplify(re_) + sp.I * sp.simplify(im_)
+    return valor
+
+
+def _aproximar(valor, precisao: int):
+    if isinstance(valor, Lista):
+        return Lista(*[_aproximar(v, precisao) for v in valor.args])
+    if isinstance(valor, sp.MatrixBase):
+        return valor.evalf(precisao)
+    if isinstance(valor, sp.Lambda):
+        return sp.Lambda(valor.variables, _aproximar(valor.expr, precisao))
+    if isinstance(valor, sp.Expr | sp.core.relational.Relational):
+        return valor.evalf(precisao)
+    return valor
+
+
+def _tem_float(valor) -> bool:
+    return isinstance(valor, sp.Basic) and valor.has(sp.Float)
+
+
+def _simbolos_livres(valor) -> set:
+    if isinstance(valor, sp.Lambda):
+        return valor.expr.free_symbols - set(valor.variables)
+    return getattr(valor, "free_symbols", set())
+
+
+def avaliar(entrada: str, opcoes: Opcoes | None = None, sessao: Sessao | None = None) -> Resultado:
+    """Avalia uma entrada (expressão, definição ou comando) e devolve o resultado."""
     opcoes = opcoes or Opcoes()
+    sessao = sessao if sessao is not None else Sessao()
     try:
-        texto = _validar(entrada)
-        expr = parse_expr(texto, global_dict=_namespace(opcoes), transformations=TRANSFORMACOES)
-        if not isinstance(expr, sp.Basic):
-            expr = sp.sympify(expr)  # números Python vindos de funções
-        if not expr.free_symbols:  # só números: mostrar na forma mais simples
-            expr = sp.simplify(expr)
-        aprox = sp.N(expr, opcoes.digitos)
-        if expr.has(sp.Float):  # entrada com decimais: o "exato" já é aproximado
-            expr = aprox
-        impressora = _Impressora(opcoes.digitos)
-        return Resultado(
-            ok=True,
-            entrada=entrada,
-            exato=impressora.doprint(expr),
-            aproximado=impressora.doprint(aprox),
-            latex=sp.latex(expr, imaginary_unit="i", full_prec=False),
-        )
+        texto = validar(entrada)
+
+        m = _RE_PURGE.match(texto)
+        if m:
+            nomes = [n.strip() for n in m.group(1).split(",")]
+            apagados = [n for n in nomes if sessao.apagar(n)]
+            msg = f"apagado: {', '.join(apagados)}" if apagados else "nada a apagar"
+            latex = rf"\text{{{msg}}}"
+            return Resultado(ok=True, entrada=entrada, exato=msg, aproximado=msg,
+                             latex=latex, latex_aproximado=latex)  # fmt: skip
+
+        nome, parametros, corpo = _reconhecer_definicao(texto)
+        if nome:
+            if nome in nomes_reservados():
+                raise ValueError(f"'{nome}' é um nome reservado da calculadora")
+            valor = _interpretar(corpo, _namespace(opcoes, sessao, parametros), parametros)
+            if parametros:
+                valor = sp.Lambda(tuple(sp.Symbol(p) for p in parametros), valor)
+        else:
+            valor = _interpretar(texto, _namespace(opcoes, sessao))
+
+        if not isinstance(valor, sp.Lambda):
+            valor = _simplificar(valor)
+        precisao = max(opcoes.digitos, opcoes.casas) + 5
+        aprox = _aproximar(valor, precisao)
+
+        if opcoes.modo == "home" and not isinstance(valor, sp.Lambda):
+            livres = _simbolos_livres(aprox)
+            if livres:
+                nomes = ", ".join(sorted(str(s) for s in livres))
+                raise ValueError(
+                    f"variável sem valor: {nomes} (use o modo CAS para cálculo simbólico)"
+                )
+            valor = aprox
+        elif tem_decimal(corpo or texto) or _tem_float(valor):
+            # entrada com decimais (ou função numérica): o resultado mostrado é o aproximado
+            valor = aprox
+
+        if nome:
+            sessao.definir(Definicao(nome, valor, texto, opcoes.para_dict(), parametros))
+
+        fmt = dict(formato=opcoes.formato, digitos=opcoes.digitos, casas=opcoes.casas,
+                   polar=opcoes.complexo == "polar", angulo=opcoes.angulo)  # fmt: skip
+        mostrar = valor.expr if isinstance(valor, sp.Lambda) else valor
+        mostrar_aprox = aprox.expr if isinstance(aprox, sp.Lambda) else aprox
+        exato, latex = imprimir(mostrar, **fmt)
+        aproximado, latex_aprox = imprimir(mostrar_aprox, **fmt)
+        if nome:
+            cabeca = f"{nome}({', '.join(parametros)})" if parametros else nome
+            cabeca_latex = sp.latex(sp.Symbol(nome)) + (
+                r"\left(" + ", ".join(sp.latex(sp.Symbol(p)) for p in parametros) + r"\right)"
+                if parametros
+                else ""
+            )
+            latex = rf"{cabeca_latex} := {latex}"
+            latex_aprox = rf"{cabeca_latex} := {latex_aprox}"
+            exato, aproximado = f"{cabeca} := {exato}", f"{cabeca} := {aproximado}"
+        else:
+            sessao.ans = valor
+
+        return Resultado(ok=True, entrada=entrada, exato=exato, aproximado=aproximado,
+                         latex=latex, latex_aproximado=latex_aprox, definiu=nome)  # fmt: skip
     except Exception as exc:  # o usuário vê a mensagem; o app nunca quebra
         return Resultado(ok=False, entrada=entrada, erro=_mensagem_erro(exc))
+
+
+def _reconhecer_definicao(texto: str) -> tuple[str, tuple[str, ...], str]:
+    """(nome, parâmetros, corpo) se o texto for uma definição; senão ("", (), "")."""
+    m = _RE_DEF_FUN.match(texto)
+    if m:
+        params = tuple(p.strip() for p in m.group(2).split(","))
+        if len(set(params)) != len(params):
+            raise ValueError("parâmetros repetidos")
+        return m.group(1), params, m.group(3)
+    m = _RE_DEF_VAR.match(texto)
+    if m:
+        return m.group(1), (), m.group(2)
+    m = _RE_STO.match(texto)
+    if m:
+        return m.group(2), (), m.group(1)
+    return "", (), ""
+
+
+def restaurar(sessao: Sessao, itens: list[dict]) -> list[str]:
+    """Reaplica definições salvas. Devolve as mensagens de erro (se alguma falhar)."""
+    erros = []
+    for item in itens:
+        r = avaliar(str(item.get("fonte", "")), Opcoes.de_dict(item.get("opcoes")), sessao)
+        if not r.ok:
+            erros.append(f"{item.get('fonte')}: {r.erro}")
+    return erros
 
 
 def _mensagem_erro(exc: Exception) -> str:
@@ -204,4 +358,6 @@ def _mensagem_erro(exc: Exception) -> str:
         return "erro de sintaxe"
     if isinstance(exc, NameError):
         return f"nome desconhecido: {exc}"
+    if isinstance(exc, TypeError) and "argument" in str(exc):
+        return f"número de argumentos errado: {exc}"
     return str(exc) or type(exc).__name__

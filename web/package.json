@@ -5,14 +5,15 @@
   "type": "module",
   "description": "Calculadora de engenharia offline: CAS, gráficos e ferramentas de RF/antenas",
   "scripts": {
-    "preparar-python": "node scripts/preparar-python.mjs",
-    "dev": "npm run preparar-python && vite",
-    "build": "npm run preparar-python && tsc --noEmit && vite build",
+    "preparar": "node scripts/preparar-python.mjs && node scripts/preparar-ativos.mjs",
+    "dev": "npm run preparar && vite",
+    "build": "npm run preparar && tsc --noEmit && vite build",
     "preview": "vite preview --port 4173 --strictPort",
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "katex": "^0.19.1"
+    "katex": "^0.19.1",
+    "mathlive": "^0.111.4"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",

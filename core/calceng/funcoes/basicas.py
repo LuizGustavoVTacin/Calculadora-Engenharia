@@ -1,0 +1,183 @@
+"""Funções gerais com sintaxe no estilo HP (cálculo, listas, matrizes).
+
+Estas substituem ou complementam as do SymPy quando a sintaxe dele é pouco
+prática numa calculadora, como integrate(f, (x, a, b)) → integrate(f, x, a, b).
+"""
+
+from __future__ import annotations
+
+import sympy as sp
+
+from calceng.lista import Lista
+from calceng.registro import funcao
+
+
+def normalizar(valor):
+    """Converte resultados Python (list, dict, bool…) em objetos da calculadora."""
+    if isinstance(valor, sp.Basic) and not isinstance(valor, sp.Tuple):
+        return valor
+    if isinstance(valor, Lista):
+        return valor
+    if isinstance(valor, list | tuple | set | sp.Tuple):
+        itens = list(valor)
+        if isinstance(valor, set):
+            itens = sorted(itens, key=sp.default_sort_key)
+        return Lista(*[normalizar(v) for v in itens])
+    if isinstance(valor, dict):
+        return Lista(*[sp.Eq(k, normalizar(v)) for k, v in valor.items()])
+    if isinstance(valor, bool):
+        return sp.true if valor else sp.false
+    return sp.sympify(valor)
+
+
+def _exigir_lista(valor, nome: str) -> Lista:
+    if not isinstance(valor, Lista):
+        raise ValueError(f"{nome} espera uma lista, como {{1, 2, 3}}")
+    return valor
+
+
+# ---------------------------------------------------------------- Cálculo
+
+
+@funcao(
+    "Cálculo",
+    "Integral indefinida, ou definida de a até b",
+    sintaxe="integrate(f, x, [a, b])",
+    exemplo="integrate(x*sin(x), x, 0, pi)",
+)
+def integrate(f, x=None, a=None, b=None):
+    if x is None:
+        return sp.integrate(f)
+    if a is None and b is None:
+        return sp.integrate(f, x)
+    if a is None or b is None:
+        raise ValueError("integral definida precisa dos dois limites: integrate(f, x, a, b)")
+    return sp.integrate(f, (x, a, b))
+
+
+@funcao(
+    "Cálculo",
+    "Somatório de f para k de a até b, ou soma dos elementos de uma lista",
+    sintaxe="sum(f, k, a, b) | sum(lista)",
+    exemplo="sum(1/k^2, k, 1, oo)",
+)
+def sum(f, k=None, a=None, b=None):  # noqa: A001  (nome da calculadora)
+    if isinstance(f, Lista) and k is None:
+        return sp.Add(*f.args)
+    if k is None or a is None or b is None:
+        raise ValueError("use sum(f, k, a, b) ou sum({…})")
+    return sp.summation(f, (k, a, b))
+
+
+@funcao(
+    "Cálculo",
+    "Produtório de f para k de a até b, ou produto dos elementos de uma lista",
+    sintaxe="product(f, k, a, b) | product(lista)",
+    exemplo="product(k, k, 1, 5)",
+)
+def product(f, k=None, a=None, b=None):
+    if isinstance(f, Lista) and k is None:
+        return sp.Mul(*f.args)
+    if k is None or a is None or b is None:
+        raise ValueError("use product(f, k, a, b) ou product({…})")
+    return sp.product(f, (k, a, b))
+
+
+# ---------------------------------------------------------------- Álgebra
+
+
+@funcao(
+    "Álgebra",
+    "Resolve uma equação ou sistema; devolve a lista de soluções",
+    sintaxe="solve(eq, [x]) | solve({eq1, eq2}, {x, y})",
+    exemplo="solve(x^2 - 5x + 6 = 0, x)",
+)
+def solve(eq, *variaveis):
+    eqs = list(eq.args) if isinstance(eq, Lista) else eq
+    vs = []
+    for v in variaveis:
+        vs.extend(v.args if isinstance(v, Lista) else [v])
+    return normalizar(sp.solve(eqs, *vs))
+
+
+# ---------------------------------------------------------------- Listas
+
+
+@funcao("Listas", "Quantidade de elementos de uma lista", exemplo="size({4, 5, 6})")
+def size(lista):
+    return sp.Integer(len(_exigir_lista(lista, "size")))
+
+
+@funcao("Listas", "Média aritmética dos elementos", exemplo="mean({1, 2, 3, 4})")
+def mean(lista):
+    lista = _exigir_lista(lista, "mean")
+    return sp.Add(*lista.args) / len(lista)
+
+
+@funcao("Listas", "Lista em ordem crescente", exemplo="sort({3, 1, 2})")
+def sort(lista):
+    return Lista(*sorted(_exigir_lista(lista, "sort").args, key=sp.default_sort_key))
+
+
+@funcao("Listas", "Lista em ordem inversa", exemplo="reverse({1, 2, 3})")
+def reverse(lista):
+    return Lista(*reversed(_exigir_lista(lista, "reverse").args))
+
+
+@funcao("Listas", "Junta duas listas", exemplo="concat({1, 2}, {3})")
+def concat(a, b):
+    return Lista(*_exigir_lista(a, "concat").args, *_exigir_lista(b, "concat").args)
+
+
+@funcao(
+    "Listas",
+    "Gera a lista de expr para var de a até b, com passo opcional",
+    exemplo="seq(k^2, k, 1, 5)",
+)
+def seq(expr, var, a, b, passo=1):
+    a, b, passo = sp.sympify(a), sp.sympify(b), sp.sympify(passo)
+    if passo == 0:
+        raise ValueError("passo não pode ser zero")
+    n = sp.floor((b - a) / passo)
+    if not n.is_number or n > 10_000:
+        raise ValueError("seq: até 10 000 elementos")
+    return Lista(*[expr.subs(var, a + k * passo) for k in range(int(n) + 1)])
+
+
+@funcao(
+    "Listas",
+    "Maior valor (argumentos ou lista)",
+    sintaxe="max(a, b, …) | max(lista)",
+    exemplo="max({3, 9, 2})",
+)
+def max(*args):  # noqa: A001
+    if len(args) == 1 and isinstance(args[0], Lista):
+        args = args[0].args
+    return sp.Max(*args)
+
+
+@funcao(
+    "Listas",
+    "Menor valor (argumentos ou lista)",
+    sintaxe="min(a, b, …) | min(lista)",
+    exemplo="min(4, 1, 7)",
+)
+def min(*args):  # noqa: A001
+    if len(args) == 1 and isinstance(args[0], Lista):
+        args = args[0].args
+    return sp.Min(*args)
+
+
+# ---------------------------------------------------------------- Matrizes
+
+
+@funcao("Matrizes", "Matriz inversa", exemplo="inv([[1, 2], [3, 4]])")
+def inv(m):
+    if not isinstance(m, sp.MatrixBase):
+        return 1 / m
+    return m.inv()
+
+
+@funcao("Matrizes", "Matriz identidade n×n", exemplo="identity(3)")
+def identity(n):
+    return sp.eye(int(n))

@@ -1,7 +1,15 @@
 // Cliente do worker Python. Se um cálculo passar do tempo limite, o worker é
-// descartado e recriado, para a interface nunca ficar travada.
+// descartado e recriado (e a sessão salva é restaurada), para a interface nunca travar.
 
-import type { Opcoes, Pedido, Resposta, Resultado } from "./tipos";
+import type {
+  FuncaoApi,
+  ItemCatalogo,
+  Opcoes,
+  Pedido,
+  Resposta,
+  Resultado,
+  Variavel,
+} from "./tipos";
 
 type Pendente = { resolver: (v: unknown) => void; rejeitar: (e: Error) => void };
 // Omit não distribui sobre uniões; esta versão sim.
@@ -13,8 +21,13 @@ export class Motor {
   private proximoId = 1;
   private pronto!: Promise<string>;
 
+  /**
+   * @param base URL base do app (onde estão pyodide/ e py/)
+   * @param sessaoSalva devolve a sessão a restaurar quando o worker (re)inicia
+   */
   constructor(
     private readonly base: string,
+    private readonly sessaoSalva: () => string | null = () => null,
     private readonly limiteMs = 30_000,
   ) {
     this.criarWorker();
@@ -26,8 +39,41 @@ export class Motor {
   }
 
   async avaliar(entrada: string, opcoes: Opcoes): Promise<Resultado> {
+    return JSON.parse(await this.chamar("avaliar_json", entrada, JSON.stringify(opcoes)));
+  }
+
+  async avaliarLatex(latex: string, opcoes: Opcoes): Promise<Resultado> {
+    return JSON.parse(await this.chamar("avaliar_latex_json", latex, JSON.stringify(opcoes)));
+  }
+
+  async variaveis(): Promise<Variavel[]> {
+    return JSON.parse(await this.chamar("variaveis_json"));
+  }
+
+  async apagarVariavel(nome: string): Promise<void> {
+    await this.chamar("apagar_variavel", nome);
+  }
+
+  exportarSessao(): Promise<string> {
+    return this.chamar("exportar_sessao_json");
+  }
+
+  /** Devolve as mensagens de erro das definições que não puderam ser restauradas. */
+  async importarSessao(json: string): Promise<string[]> {
+    return JSON.parse(await this.chamar("importar_sessao_json", json));
+  }
+
+  async limparSessao(): Promise<void> {
+    await this.chamar("limpar_sessao");
+  }
+
+  async catalogo(): Promise<ItemCatalogo[]> {
+    return JSON.parse(await this.chamar("catalogo_json")).funcoes;
+  }
+
+  private async chamar(funcao: FuncaoApi, ...args: string[]): Promise<string> {
     await this.pronto;
-    return (await this.enviar({ tipo: "avaliar", entrada, opcoes }, this.limiteMs)) as Resultado;
+    return (await this.enviar({ tipo: "chamar", funcao, args }, this.limiteMs)) as string;
   }
 
   private criarWorker(): void {
@@ -40,7 +86,14 @@ export class Motor {
       if (r.ok) p.resolver(r.valor);
       else p.rejeitar(new Error(r.erro));
     };
-    this.pronto = this.enviar({ tipo: "iniciar", base: this.base }) as Promise<string>;
+    this.pronto = (async () => {
+      const versao = (await this.enviar({ tipo: "iniciar", base: this.base })) as string;
+      const sessao = this.sessaoSalva();
+      if (sessao) {
+        await this.enviar({ tipo: "chamar", funcao: "importar_sessao_json", args: [sessao] });
+      }
+      return versao;
+    })();
   }
 
   private enviar(pedido: SemId<Pedido>, limiteMs?: number): Promise<unknown> {
