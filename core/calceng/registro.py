@@ -23,7 +23,9 @@ class InfoFuncao:
     exemplo: str = ""
     funcao: Callable | None = None
     angulos: tuple[int, ...] = ()  # posições dos argumentos que são ângulos
-    retorna_angulo: bool = False
+    # True: o resultado é um ângulo. Tupla: posições dos ângulos numa lista/vetor resultado
+    # (numa matriz com várias linhas, as colunas que são ângulos).
+    retorna_angulo: bool | tuple[int, ...] = False
 
 
 REGISTRO: dict[str, InfoFuncao] = {}
@@ -51,7 +53,7 @@ def funcao(
     sintaxe: str = "",
     por_elemento: bool = False,
     angulos: tuple[int, ...] = (),
-    retorna_angulo: bool = False,
+    retorna_angulo: bool | tuple[int, ...] = False,
 ):
     """Registra uma função para uso nas expressões da calculadora.
 

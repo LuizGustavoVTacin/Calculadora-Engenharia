@@ -150,7 +150,11 @@ def _namespace_base() -> dict:
 _ESSENCIAIS = {
     "Integer", "Float", "Rational", "Symbol", "Function", "Eq", "Matrix", "Lista",
     "I", "E", "pi", "oo", "zoo", "nan", "Ans", "polar", "polar_", "grau_", "log", "purge",
+    "deriv_",
 }  # fmt: skip
+
+# y' vira deriv_(y, 1): uma função indefinida que só desolve sabe interpretar.
+DERIV = sp.Function("deriv_")
 
 
 def nomes_reservados() -> set[str]:
@@ -177,10 +181,29 @@ def _log(x, base=None):
 def _em_graus(info):
     """Versão da função registrada que recebe e devolve ângulos em graus."""
 
+    para_graus = 180 / sp.pi
+
+    def converter(r):
+        quais = info.retorna_angulo
+        if quais is True:
+            return r * para_graus
+        if not quais:
+            return r
+        if isinstance(r, Lista):
+            return Lista(*[v * para_graus if k in quais else v for k, v in enumerate(r.args)])
+        if isinstance(r, sp.MatrixBase):
+            r = sp.Matrix(r)
+            vetor = 1 in r.shape
+            for i in range(r.rows):
+                for j in range(r.cols):
+                    if (i * r.cols + j if vetor else j) in quais:
+                        r[i, j] = r[i, j] * para_graus
+            return r
+        return r
+
     def chamada(*args):
         args = [a * sp.pi / 180 if k in info.angulos else a for k, a in enumerate(args)]
-        r = info.funcao(*args)
-        return r * 180 / sp.pi if info.retorna_angulo else r
+        return converter(info.funcao(*args))
 
     return chamada
 
@@ -207,6 +230,7 @@ def _namespace(opcoes: Opcoes, sessao: Sessao, ocultar: tuple[str, ...] = ()) ->
         return r * sp.exp(sp.I * theta * para_rad)
 
     ns["polar"] = ns["polar_"] = polar
+    ns["deriv_"] = DERIV
 
     for nome, info in REGISTRO.items():
         ns[nome] = (
@@ -302,6 +326,8 @@ def avaliar(entrada: str, opcoes: Opcoes | None = None, sessao: Sessao | None = 
         else:
             valor = _interpretar(texto, _namespace(opcoes, sessao))
 
+        if isinstance(valor, sp.Basic) and valor.has(DERIV):
+            raise ValueError("a notação y' (derivada) só vale dentro de desolve")
         decimal = tem_decimal(corpo or texto)
         if not isinstance(valor, sp.Lambda) and not decimal:
             valor = _simplificar(valor)  # com decimais, o que se mostra é o aproximado

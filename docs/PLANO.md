@@ -32,7 +32,7 @@
 | **F2** | Telecom I: conversões de RF, linhas de transmissão, enlace, ruído + Solve integrado às fórmulas | **Concluída** |
 | **F3** | Gráficos (funções, paramétricas, polares, sequências, inequações) com visão Tabela e sliders + antenas e arranjos | **Concluída** |
 | **F4** | Carta de Smith, parâmetros S, Touchstone, guias de onda | **Concluída** |
-| **F5** | Matrizes, polinômios e frações parciais, teoria dos números, EDOs, transformadas, cálculo vetorial, triângulos | |
+| **F5** | Matrizes, polinômios e frações parciais, teoria dos números, EDOs, transformadas, cálculo vetorial, triângulos | **Concluída** |
 | **F6** | Estatística e inferência | |
 | **F7** | Finanças (TVM, VPL/TIR, Price/SAC, taxas) | |
 | **F8** | Planilha, geometria dinâmica, editor de programas Python | |
@@ -117,6 +117,22 @@ constantes, catálogo de comandos.
   ordem do arquivo é 11 21 12 22 (ou 12_21 na 2.0); Y e Z vêm normalizados por R na 1.x e em
   ohms/siemens na 2.0; o bloco de ruído é detectado pela frequência que volta a cair e ignorado.
   Referências diferentes por porta e matrizes Lower/Upper ainda não são suportadas.
+- **Derivadas com apóstrofo (F5):** `y'` e `y''` viram `deriv_(y, 1)` e `deriv_(y, 2)` no
+  pré-processamento, e só `desolve` sabe interpretá-las (fora dele é erro). O apóstrofo continua
+  proibido em qualquer outra posição, para não abrir strings no parser. No modo Textbook o
+  MathLive escreve `y^{\prime}`, que o conversor de LaTeX traduz para `y'`.
+- **Ângulos em resultados compostos:** `retorna_angulo` aceita as posições dos ângulos numa
+  lista ou vetor (ou as colunas, numa matriz de várias linhas). Assim `triasa`, `trissa` e
+  `cart2sph` devolvem os lados intactos e os ângulos na unidade da calculadora.
+- **Fourier na convenção de engenharia:** F(ω) = ∫ f(t)·e^(−jωt) dt. O SymPy usa a frequência
+  comum (e^(−2πikx)), então `fourier` troca k = ω/2π.
+- **Transformada Z inversa:** por frações parciais de F(z)/z, com cada termo A/(z − p)^k virando
+  A·C(n, k−1)·p^(n−k+1). Funciona para F(z) racional e sequência causal, o que cobre os casos
+  de filtros digitais.
+- **Autovalores numéricos:** matrizes com decimais vão para o NumPy (`eig`); as exatas ficam no
+  SymPy (raízes exatas, multiplicidade e `diagonalize`).
+- **Comparações de Float no SymPy ≥ 1.13:** `Float(1.0) == 1` é False. Isso valeu nos testes e na
+  impressão de `1.0*i` (agora `i`).
 - **Guia circular:** o mpmath conta x = 0 como primeiro zero de J0′; o TE01 usa p′01 = 3,8317.
 - **Carta de Smith:** traço `scattersmith` do Plotly (impedância normalizada). Círculos no plano Γ
   são enviados como z = (1 + Γ)/(1 − Γ), sem os pontos com |Γ| > 1.

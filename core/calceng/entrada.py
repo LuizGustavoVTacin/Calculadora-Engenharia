@@ -6,13 +6,16 @@ Converte a sintaxe da calculadora para Python/SymPy:
 - 5∠30             → polar_(5, 30)
 - 30°              → 30*grau_
 - ×, ÷, −, √, π, ≤, ≥, ≠ → equivalentes em texto
+- y', y''          → deriv_(y, 1), deriv_(y, 2)   (derivadas, para desolve)
 """
 
 from __future__ import annotations
 
 import re
 
-_RE_INVALIDO = re.compile(r"__|['\"`\\;]|\.\s*[A-Za-z_]|\blambda\b|\bimport\b")
+# Apóstrofo só como derivada logo depois de um nome (y', y''); fora disso abriria strings.
+_RE_INVALIDO = re.compile(r"__|[\"`\\;]|(?<![A-Za-z_Ͱ-Ͽ\d'])'|\.\s*[A-Za-z_]|\blambda\b|\bimport\b")
+_RE_DERIVADA = re.compile(r"([A-Za-z_Ͱ-Ͽ][\wͰ-Ͽ]*)('+)")
 
 _SUBSTITUICOES = {
     "×": "*",
@@ -197,4 +200,7 @@ def preprocessar(texto: str) -> str:
     texto = _matrizes(texto)
     texto = texto.replace("{", "Lista(").replace("}", ")")
     texto = _igualdades(texto)
+    texto = _RE_DERIVADA.sub(lambda m: f"deriv_({m.group(1)}, {len(m.group(2))})", texto)
+    if "'" in texto:
+        raise ValueError("apóstrofo só pode indicar derivada logo depois de um nome: y', y''")
     return texto

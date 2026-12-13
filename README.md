@@ -4,7 +4,7 @@ Calculadora de engenharia completa, inspirada nas capacidades da HP Prime, com f
 **telecomunicações e antenas**. Funciona **100% offline** e só usa ferramentas gratuitas e de
 código aberto.
 
-> Estado: **F4 – Carta de Smith, parâmetros S, Touchstone e guias de onda** concluída. Veja o [plano de execução](docs/PLANO.md).
+> Estado: **F5 – Matemática de engenharia** (matrizes, polinômios, EDOs, transformadas, cálculo vetorial e triângulos) concluída. Veja o [plano de execução](docs/PLANO.md).
 
 ## Arquitetura
 
@@ -65,7 +65,14 @@ como nas HP: `2` ENTER `3` `+`).
 | Equações | `solve(x^2 - 5x + 6 = 0, x)`, `solve({x + y = 3, x - y = 1}, {x, y})` |
 | Cálculo | `diff(sin(x)^2, x)`, `integrate(x*sin(x), x, 0, pi)`, `sum(1/k^2, k, 1, oo)` |
 | Listas (elemento a elemento) | `{1, 2, 3} * 2`, `w2dbm({0.001, 1, 10})`, `seq(k^2, k, 1, 5)` |
-| Matrizes | `[[1, 2], [3, 4]]^-1`, `det([[1, 2], [3, 4]])` |
+| Matrizes | `[[1, 2], [3, 4]]^-1`, `det(M)`, `rref(M)`, `rank(M)`, `eigvals(M)`, `eigvects(M)` ({P, D}), `charpoly(M, x)`, `nullspace(M)`, `lu(M)`, `qr(M)`, `chol(M)`, `svd(M)`, `cond(M)`, `expm(M)`, `kron(A, B)` |
+| Vetores e sistemas | `norm([3, 4])`, `dot(u, v)`, `cross(u, v)`, `linsys([[1, 1], [1, -1]], [3, 1])` (infinitas soluções viram parâmetros τ0, τ1…) |
+| Polinômios | `proot({1, -3, 2})`, `pcoeff({1, 2})`, `polyval({1, -3, 2}, 5)`, `coeffs(2x^3 - x + 5, x)`, `roots(p, x)`, `factor(p)`, `apart(1/(x^2 - 1), x)`, `quo`, `rem`, `gcd`, `lcm` |
+| Teoria dos números | `factorint(360)`, `isprime(97)`, `nextprime(100)`, `divisors(36)`, `totient(36)`, `powmod(3, 200, 13)`, `iegcd(240, 46)`, `crt({2, 3, 2}, {3, 5, 7})`, `todigits(255, 16)` |
+| EDOs | `desolve(y'' + 4y' + 4y = 0, x, y)`, `desolve(y'' + y = 0, x, y, {1, 0})` (condições em x0 = 0), `odesolve(x*y, x, y, 0, 1, 1)` (numérica) |
+| Transformadas | `laplace(t*exp(-2t), t, s)`, `ilaplace(1/(s^2 + 3s + 2), s, t)`, `fourier(exp(-t^2), t, w)`, `ifourier`, `ztrans(a^n, n, z)`, `iztrans(z/((z - 1)*(z - 2)), z, n)`, `fft({1, 2, 3, 4})`, `ifft` |
+| Cálculo vetorial | `grad(f, [x, y, z])`, `divergence(F, [x, y, z])`, `curl(F, [x, y, z])`, `laplacian(f, [x, y])`, versões `…cyl` ([ρ, φ, z]) e `…sph` ([r, θ, φ]), `jacobian(F, [x, y])`, `cart2sph(1, 1, 1)`, `sph2cart`, `cart2cyl`, `cyl2cart` |
+| Triângulos | `trisss(3, 4, 5)`, `trisas(3, 90°, 4)`, `triasa(30°, 10, 60°)`, `triaas(30°, 60°, 5)`, `trissa(6, 8, 35°)` (caso ambíguo: uma linha por solução), `triarea(3, 4, 5)` |
 | Complexos | `(1 + 2j)(3 - j)`, `10∠45°`, `abs(3 + 4i)`, `arg(i)` |
 | Ângulos | `sin(30°)` funciona em qualquer modo |
 | Números | `round(pi, 3)`, `round(1234, -2)` |

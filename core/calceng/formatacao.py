@@ -68,6 +68,13 @@ class ImpressoraTexto(StrPrinter):
     def _print_ImaginaryUnit(self, expr):
         return "i"
 
+    def _print_Mul(self, expr):
+        # 1.0*i e -1.0*i (raízes numéricas) aparecem como i e -i, não 1*i
+        coef, resto = expr.as_coeff_Mul()
+        if isinstance(coef, sp.Float) and abs(float(coef)) == 1.0 and resto is sp.I:
+            return "i" if coef > 0 else "-i"
+        return super()._print_Mul(expr)
+
     def _print_Exp1(self, expr):
         return "e"
 

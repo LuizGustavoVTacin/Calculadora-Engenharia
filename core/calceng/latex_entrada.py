@@ -53,8 +53,19 @@ def _tokens(latex: str) -> list[str]:
         if toks[k : k + 4] in ([r"\mathrm", "{", "d", "}"], [r"\operatorname", "{", "d", "}"]):
             saida.append(r"\mathrm{d}")
             k += 4
+        elif toks[k] == "^" and k + 1 < len(toks) and toks[k + 1] == r"\prime":
+            saida.append("'")  # y^\prime
+            k += 2
+        elif toks[k] == "^" and toks[k + 1 : k + 2] == ["{"] and r"\prime" in toks[k + 2 : k + 3]:
+            fim = k + 2
+            while fim < len(toks) and toks[fim] == r"\prime":
+                fim += 1
+            if fim >= len(toks) or toks[fim] != "}":
+                raise ValueError("expoente com \\prime misturado")
+            saida += ["'"] * (fim - k - 2)  # y^{\prime\prime}
+            k = fim + 1
         else:
-            saida.append(toks[k])
+            saida.append("'" if toks[k] == r"\prime" else toks[k])
             k += 1
     return saida
 
@@ -199,6 +210,8 @@ class _Conversor:
             self._esperar("|")
             self.abs_aberto -= 1
             return f"abs({texto})"
+        if tok == "'":  # derivada: y', y'' (só tem sentido dentro de desolve)
+            return tok
         if tok in {"+", "-", "*", "/", "=", "<", ">", "!", ",", ":"} or _RE_NUMERO.fullmatch(tok):
             return tok
         if re.fullmatch(r"[A-Za-zͰ-Ͽ]", tok):
@@ -401,4 +414,5 @@ def latex_para_texto(latex: str, nomes: Iterable[str] = ()) -> str:
     texto = conv._sequencia(set())
     if conv._ver() is not None:
         raise ValueError(f"trecho inesperado: {conv._ver()}")
+    texto = re.sub(r"\s*'", "'", texto)  # y ' ' → y''
     return re.sub(r"\s+", " ", texto).strip()

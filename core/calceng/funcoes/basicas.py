@@ -24,7 +24,11 @@ def normalizar(valor):
             itens = sorted(itens, key=sp.default_sort_key)
         return Lista(*[normalizar(v) for v in itens])
     if isinstance(valor, dict):
-        return Lista(*[sp.Eq(k, normalizar(v)) for k, v in valor.items()])
+        itens = sorted(valor.items(), key=lambda kv: sp.default_sort_key(sp.sympify(kv[0])))
+        if itens and all(sp.sympify(k).is_number for k, _ in itens):
+            # ex.: factorint(360) = {2: 3, 3: 2, 5: 1} → tabela [[2, 3], [3, 2], [5, 1]]
+            return sp.Matrix([[sp.sympify(k), normalizar(v)] for k, v in itens])
+        return Lista(*[sp.Eq(k, normalizar(v), evaluate=False) for k, v in itens])
     if isinstance(valor, bool):
         return sp.true if valor else sp.false
     return sp.sympify(valor)
@@ -189,13 +193,6 @@ def min(*args):  # noqa: A001
 
 
 # ---------------------------------------------------------------- Matrizes
-
-
-@funcao("Matrizes", "Matriz inversa", exemplo="inv([[1, 2], [3, 4]])")
-def inv(m):
-    if not isinstance(m, sp.MatrixBase):
-        return 1 / m
-    return m.inv()
 
 
 @funcao("Matrizes", "Matriz identidade n×n", exemplo="identity(3)")

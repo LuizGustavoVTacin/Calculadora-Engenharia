@@ -1,3 +1,17 @@
 """Bibliotecas de funções. Importar este pacote registra todas elas."""
 
-from calceng.funcoes import antenas, basicas, enlace, guias, linhas, redes, rf, ruido  # noqa: F401
+from calceng.funcoes import (  # noqa: F401
+    antenas,
+    basicas,
+    edo,
+    enlace,
+    guias,
+    linhas,
+    matrizes,
+    polinomios,
+    redes,
+    rf,
+    ruido,
+    triangulos,
+    vetorial,
+)

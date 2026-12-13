@@ -357,3 +357,44 @@ test("Micro-ondas: Smith, Touchstone e amplificador", async ({ page }) => {
   await page.screenshot({ path: "test-results/touchstone.png" });
   expect(externas).toEqual([]);
 });
+
+test("F5: matrizes, EDOs, transformadas e triângulos", async ({ page }) => {
+  const externas = await abrir(page);
+  await expect(await calcular(page, "eigvals([[2, 1], [1, 2]])")).toHaveAttribute("data-exato", "{1, 3}");
+  await expect(await calcular(page, "linsys([[1, 1], [1, -1]], [3, 1])")).toHaveAttribute(
+    "data-exato",
+    "[[2], [1]]",
+  );
+  await expect(await calcular(page, "desolve(y'' + y = 0, x, y, {1, 0})")).toHaveAttribute(
+    "data-exato",
+    "cos(x)",
+  );
+  await expect(await calcular(page, "ilaplace(1/(s^2 + 3s + 2), s, t)")).toHaveAttribute(
+    "data-exato",
+    "exp(-t) - exp(-2*t)",
+  );
+  await expect(await calcular(page, "proot({1, 0, 1})")).toHaveAttribute("data-exato", "{-i, i}");
+  // apóstrofo fora de desolve é erro (e não abre uma string Python)
+  await expect(await calcular(page, "y' + 1")).toHaveClass(/com-erro/);
+
+  // triângulo em graus: os ângulos da resposta seguem a unidade
+  await page.locator("#abrir-config").click();
+  await page.locator('select[name="angulo"]').selectOption("deg");
+  await page.locator("#painel-config .fechar").click();
+  await expect(await calcular(page, "triasa(30, 10, 60)")).toHaveAttribute(
+    "data-exato",
+    "{5, 5*sqrt(3), 10, 30, 60, 90}",
+  );
+
+  // EDO digitada no modo Textbook (MathLive escreve y' como y^{\prime})
+  await page.locator('[data-entrada="txt"]').click();
+  const mf = page.locator("#campo-textbook");
+  await mf.evaluate((el) => {
+    (el as unknown as { value: string }).value =
+      "\\operatorname{desolve}\\left(y^{\\prime}=xy,x,y,\\left\\lbrace1\\right\\rbrace\\right)";
+  });
+  await mf.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".item").last()).toHaveAttribute("data-exato", "exp(x**2/2)");
+  expect(externas).toEqual([]);
+});
