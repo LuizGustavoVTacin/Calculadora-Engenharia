@@ -1,0 +1,19 @@
+[project]
+name = "calceng"
+version = "0.1.0"
+description = "Núcleo de cálculo da Calculadora de Engenharia (Python puro, roda no CPython e no Pyodide)"
+requires-python = ">=3.12"
+dependencies = ["sympy>=1.13", "numpy>=2.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]

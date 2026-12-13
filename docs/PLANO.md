@@ -1,0 +1,72 @@
+# Plano de execução
+
+## Premissas
+
+- **Custo zero:** só ferramentas e bibliotecas gratuitas e de código aberto. Sem lojas pagas: a
+  distribuição é por PWA, `.exe` (Tauri) e APK (Capacitor) instalados direto.
+- **100% offline:** o Pyodide, os pacotes Python, as fontes e as tabelas de referência vão dentro
+  do app. Não há CDN, conta, servidor nem nuvem. O CI tem um teste de "modo avião".
+- **Foco:** telecomunicações e antenas (mestrado), além de cálculo, matemática geral, gráficos,
+  estatística e finanças.
+- **Visual próprio:** inspirado nas funções da HP Prime, sem copiar marca nem layout.
+- **Confiabilidade:** as fórmulas de RF trazem a equação e a referência, e têm teste com os
+  exemplos resolvidos dos livros (Balanis, Pozar).
+
+## Pilha
+
+| Parte | Ferramenta |
+|---|---|
+| Núcleo | Python: SymPy, mpmath, NumPy, SciPy, scikit-rf (F4), numpy-financial (F7) |
+| Execução no app | Pyodide (Python 3.14 em WebAssembly), num Web Worker |
+| Interface | TypeScript + Vite, KaTeX; MathLive (F1), Plotly.js (F3), JSXGraph (F8) |
+| Offline | Service worker (vite-plugin-pwa / Workbox) pré-carregando tudo |
+| Testes | pytest + ruff (núcleo), Playwright (app, inclusive offline) |
+| Empacotamento | Tauri (desktop) e Capacitor (Android), na F9 |
+
+## Fases
+
+| Fase | Entrega | Estado |
+|---|---|---|
+| **F0** | Repositório, núcleo com testes, app com Pyodide empacotado localmente, teste offline, CI | **Concluída** |
+| **F1** | Telas Home e CAS, modos Textbook/Algébrico/RPN, histórico, variáveis, listas, complexos, catálogo de comandos, teclado virtual | |
+| **F2** | Telecom I: conversões de RF, linhas de transmissão, enlace, ruído + Solve integrado às fórmulas | |
+| **F3** | Gráficos (funções, paramétricas, polares, sequências, inequações) com visão Tabela e sliders + antenas e arranjos | |
+| **F4** | Carta de Smith, parâmetros S, Touchstone, guias de onda | |
+| **F5** | Matrizes, polinômios e frações parciais, teoria dos números, EDOs, transformadas, cálculo vetorial, triângulos | |
+| **F6** | Estatística e inferência | |
+| **F7** | Finanças (TVM, VPL/TIR, Price/SAC, taxas) | |
+| **F8** | Planilha, geometria dinâmica, editor de programas Python | |
+| **F9** | Layout mobile, APK (Capacitor), instalador Windows (Tauri) | |
+
+## Detalhes por área
+
+**Telecom e antenas**
+- Conversões de RF: dBm/dBW/dBi/dBd/dBµV, VSWR/Γ/RL, λ com εr.
+- Linhas de transmissão: coaxial, microfita, stripline, CPW; Zin(ℓ), λ/4, stubs, casamento.
+- Antenas: dipolo, monopolo, espira, patch retangular, corneta, refletor, helicoidal; HPBW,
+  diretividade, área efetiva, polarização.
+- Arranjos: fator de arranjo, uniforme, binomial, Dolph-Chebyshev, varredura, grating lobes.
+- Enlace e propagação: Friis, FSPL, link budget, Fresnel, horizonte, dois raios, Hata/COST-231,
+  ITU-R P.838.
+- Ruído: NF e temperatura, Friis em cascata, kTB, G/T, sensibilidade, Eb/N0.
+- Micro-ondas: S/Z/Y/ABCD/T, estabilidade, guias de onda, Touchstone.
+- Eletromagnetismo: profundidade pelicular, Fresnel/Brewster, operadores vetoriais em 3 sistemas
+  de coordenadas, Bessel/Hankel/Legendre.
+- Sinais: FFT, filtros, BER teórica, função Q, Shannon.
+
+**Equivalentes da HP Prime:** Function, Advanced Graphing, Graph 3D, Geometry, Spreadsheet,
+Statistics 1Var/2Var, Inference, Solve, Linear Solver, Triangle Solver, Finance, Parametric,
+Polar, Sequence, Explorers (como sliders), Python, visões Símbolo/Gráfico/Tabela, unidades e
+constantes, catálogo de comandos.
+
+**Fora do escopo:** Data Streamer (sensores da HP), Exam Mode, Wireless Classroom.
+
+## Notas técnicas
+
+- **Segurança do parser:** o `parse_expr` do SymPy executa código Python. O motor bloqueia
+  aspas, `__`, acesso a atributos, `lambda` e `import`, remove os builtins e tira do namespace as
+  funções do SymPy que interpretam texto.
+- **Limite de tempo:** um cálculo que passe de 30 s faz o worker ser descartado e recriado.
+- **scikit-rf** não vem no Pyodide: na F4, o wheel (Python puro) será empacotado localmente.
+- **Tauri** exige Rust e as ferramentas de build do Visual Studio (ambos gratuitos), a instalar
+  na F9.

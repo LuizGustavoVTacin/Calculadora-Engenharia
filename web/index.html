@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#11151c" />
+    <link rel="icon" href="./icone.svg" type="image/svg+xml" />
+    <title>Calculadora de Engenharia</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="barra">
+        <h1>Calculadora de Engenharia</h1>
+        <div class="modos">
+          <button id="modo-angulo" class="chave" type="button" title="Unidade de ângulo">RAD</button>
+          <button id="modo-resultado" class="chave" type="button" title="Resultado exato ou aproximado">
+            EXATO
+          </button>
+          <span id="estado" class="estado carregando" role="status">Carregando motor…</span>
+        </div>
+      </header>
+
+      <main id="historico" class="historico" aria-live="polite">
+        <p class="dica">
+          Digite uma expressão e tecle <kbd>Enter</kbd>. Exemplos: <code>2^10</code>,
+          <code>diff(x^3, x)</code>, <code>(1+2j)(3-j)</code>, <code>dbm2w(30)</code>,
+          <code>wavelength(2.4e9)</code>. <kbd>↑</kbd>/<kbd>↓</kbd> navegam no histórico; clique em um
+          resultado para reutilizá-lo.
+        </p>
+      </main>
+
+      <form id="formulario" class="entrada" autocomplete="off">
+        <input
+          id="expressao"
+          type="text"
+          spellcheck="false"
+          autocapitalize="off"
+          placeholder="Expressão…"
+          aria-label="Expressão"
+          disabled
+        />
+        <button id="calcular" type="submit" disabled>=</button>
+      </form>
+    </div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
