@@ -132,3 +132,12 @@ export function estadoEstatistica(): unknown {
 export function salvarEstadoEstatistica(valor: unknown): void {
   gravar("estatistica", valor);
 }
+
+/** Valores e escolhas do painel de finanças. */
+export function estadoFinancas(): unknown {
+  return ler<unknown>("financas", {});
+}
+
+export function salvarEstadoFinancas(valor: unknown): void {
+  gravar("financas", valor);
+}

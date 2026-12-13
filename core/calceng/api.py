@@ -169,3 +169,27 @@ def probabilidade_json(pedido_json: str) -> str:
     from calceng.estatistica import probabilidade
 
     return _protegido(lambda: probabilidade(json.loads(pedido_json)))
+
+
+def tvm_json(pedido_json: str) -> str:
+    from calceng.financas import tvm
+
+    return _protegido(lambda: tvm(json.loads(pedido_json), SESSAO))
+
+
+def amortizacao_json(pedido_json: str) -> str:
+    from calceng.financas import amortizacao
+
+    return _protegido(lambda: amortizacao(json.loads(pedido_json), SESSAO))
+
+
+def fluxo_caixa_json(pedido_json: str) -> str:
+    from calceng.financas import fluxo_caixa
+
+    return _protegido(lambda: fluxo_caixa(json.loads(pedido_json), SESSAO))
+
+
+def taxas_json(pedido_json: str) -> str:
+    from calceng.financas import taxas
+
+    return _protegido(lambda: taxas(json.loads(pedido_json), SESSAO))

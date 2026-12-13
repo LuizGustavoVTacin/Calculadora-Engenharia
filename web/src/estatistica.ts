@@ -6,9 +6,10 @@
 // expressão da calculadora que dê uma lista (L1, seq(k^2, k, 1, 10)…).
 
 import * as estado from "./estado";
-import { carregarPlotly, corSlot, css, formatar } from "./grafico";
+import { carregarPlotly, corSlot, formatar } from "./grafico";
 import type { Motor } from "./motor";
-import type { LinhaResumo, RespostaInferencia, RespostaProbabilidade } from "./tipos";
+import { CONFIG, eixo, layoutBase, tabela, tema, titulo, translucida } from "./painel";
+import type { RespostaInferencia, RespostaProbabilidade } from "./tipos";
 
 type Plotly = Awaited<ReturnType<typeof carregarPlotly>>;
 type Aba = "uma" | "duas" | "inferencia" | "probabilidade";
@@ -209,70 +210,11 @@ const MODELOS: [string, string][] = [
 
 // ------------------------------------------------------------------ utilidades
 
-const fx = (v: number | string | null | undefined) =>
-  v === null || v === undefined ? "—" : typeof v === "string" ? v : formatar(v);
-
-function tabela(linhas: LinhaResumo[], classe = "tabela-resultado"): HTMLTableElement {
-  const t = document.createElement("table");
-  t.className = classe;
-  for (const l of linhas) {
-    const tr = document.createElement("tr");
-    const th = document.createElement("th");
-    th.scope = "row";
-    th.textContent = l.simbolo && l.simbolo !== l.rotulo ? `${l.rotulo} (${l.simbolo})` : l.rotulo;
-    const td = document.createElement("td");
-    td.textContent = fx(l.valor);
-    tr.append(th, td);
-    t.append(tr);
-  }
-  return t;
-}
-
-function tema() {
-  return { texto: css("--texto"), suave: css("--suave"), borda: css("--borda"), fundo: css("--painel") };
-}
-
-function layoutBase(extra: Record<string, unknown> = {}): Record<string, unknown> {
-  const t = tema();
-  return {
-    paper_bgcolor: t.fundo,
-    plot_bgcolor: t.fundo,
-    font: { color: t.texto, family: "system-ui, Segoe UI, Roboto, sans-serif", size: 12 },
-    margin: { l: 56, r: 16, t: 72, b: 44 },
-    // título no alto do quadro e a legenda logo acima da área do gráfico, sem se cruzarem
-    legend: { orientation: "h", x: 0, y: 1.01, yanchor: "bottom", bgcolor: "rgba(0,0,0,0)" },
-    hoverlabel: { bgcolor: t.fundo, bordercolor: t.borda, font: { color: t.texto } },
-    bargap: 0,
-    ...extra,
-  };
-}
-
-function eixo(titulo: string, extra: Record<string, unknown> = {}): Record<string, unknown> {
-  const t = tema();
-  return {
-    title: { text: titulo, font: { size: 12 } },
-    color: t.suave, gridcolor: t.borda, zerolinecolor: t.suave, linecolor: t.borda, automargin: true,
-    ...extra,
-  }; // prettier-ignore
-}
-
-const titulo = (texto: string) => ({
-  text: texto, font: { size: 13 }, x: 0, xanchor: "left", xref: "paper",
-  y: 1, yref: "container", yanchor: "top", pad: { t: 10 },
-}); // prettier-ignore
-
 /** Teto do eixo y que ignora o pico infinito da densidade em zero (χ² com gl ≤ 2). */
 function tetoDensidade(x: number[], y: number[]): number {
   const lo = x[0], hi = x[x.length - 1]; // prettier-ignore
   const visiveis = y.filter((_, i) => x[i] >= lo + 0.03 * (hi - lo));
   return Math.max(...(visiveis.length ? visiveis : y)) * 1.1;
-}
-const CONFIG = { responsive: true, displaylogo: false, modeBarButtonsToRemove: ["select2d", "lasso2d"] };
-
-/** Cor com transparência, para áreas sombreadas. */
-function translucida(hex: string, alfa: number): string {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alfa})`;
 }
 
 // ------------------------------------------------------------------ painel

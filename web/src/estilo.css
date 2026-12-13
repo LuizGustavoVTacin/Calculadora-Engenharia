@@ -1195,3 +1195,91 @@ math-field::part(virtual-keyboard-toggle) {
   font-weight: 700;
   color: var(--destaque);
 }
+
+/* ------------------------------------------------------------------ finanças (F7) */
+
+.fin-tvm {
+  display: grid;
+  gap: 6px;
+}
+
+.fin-tvm-linha {
+  display: grid;
+  grid-template-columns: auto 3.2em 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.fin-tvm-nome {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.fin-tvm input.resolvido {
+  border-color: var(--destaque);
+  background: color-mix(in srgb, var(--destaque) 10%, transparent);
+  font-weight: 600;
+}
+
+.fin-tabela {
+  max-height: 320px;
+  overflow: auto;
+  margin-top: 10px;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+}
+
+.fin-amortizacao {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.fin-amortizacao thead th {
+  position: sticky;
+  top: 0;
+  background: var(--painel);
+}
+
+.fin-amortizacao td,
+.fin-amortizacao th {
+  text-align: right;
+  white-space: nowrap;
+  padding: 2px 6px 2px 14px;
+}
+
+.plots[data-quantos="tabela"] {
+  display: block;
+  overflow: auto;
+}
+
+.fin-taxas {
+  display: grid;
+  gap: 18px;
+  padding: 8px 4px;
+  max-width: 560px;
+}
+
+.fin-tabela-taxas {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.fin-tabela-taxas caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: 6px;
+}
+
+.fin-tabela-taxas th {
+  text-align: left;
+  font-weight: normal;
+}
+
+.fin-tabela-taxas td {
+  text-align: right;
+}
+
+.fin-tabela-taxas tr.selecionado {
+  background: color-mix(in srgb, var(--destaque) 12%, transparent);
+}
+

@@ -4,7 +4,7 @@ Calculadora de engenharia completa, inspirada nas capacidades da HP Prime, com f
 **telecomunicações e antenas**. Funciona **100% offline** e só usa ferramentas gratuitas e de
 código aberto.
 
-> Estado: **F6 – Estatística e inferência** concluída. Veja o [plano de execução](docs/PLANO.md).
+> Estado: **F7 – Finanças** concluída. Veja o [plano de execução](docs/PLANO.md).
 
 ## Arquitetura
 
@@ -77,6 +77,10 @@ como nas HP: `2` ENTER `3` `+`).
 | Distribuições | `normcdf(1.96)`, `norminv(0.975)`, `qfunc(3)`, `qinv(1e-6)`, `tcdf/tinv(p, ν)`, `chi2cdf/chi2inv`, `fcdf/finv`, `binompdf/binomcdf(k, n, p)`, `poisspdf/poisscdf`, `geompdf`, `exppdf/expcdf/expinv`, `rayleighpdf/rayleighcdf`, `ricepdf/ricecdf`, `marcumq(a, b)` |
 | Regressão | `linfit(X, Y)`, `polyfit(X, Y, 2)`, `expfit`, `logfit`, `powfit`, `rsquared(X, Y, f)`, `corr(X, Y)`, `cov(X, Y)` |
 | Inferência | `ztest1(x̄, μ0, σ, n, cauda)`, `ttest1(L, μ0)`, `ttest2(L1, L2)` (Welch), `proptest1`, `proptest2`, `zint1`, `tint1(L, 0.95)`, `zint2`, `tint2`, `propint1`, `propint2`, `chi2gof(obs, esp)`, `chi2ind([[20, 30], [30, 20]])`, `slopetest(X, Y)`, `slopeint` — resultados como `{t = 2.4, gl = 15, p = 0.0298}`; cauda −1, 0 ou 1 |
+| TVM | `tvmpmt(360, 9, 200000, 0, 12)` → −1609,25 (N, I%YR, PV, FV, P/YR), `tvmfv`, `tvmpv`, `tvmn`, `tvmi` (numérica); opcionais C/YR e início = 1 (BEGIN). Sinais da HP: recebido +, pago − |
+| Fluxo de caixa | `npv(10, {-1000, 300, 400, 500})`, `irr({-1000, 300, 400, 500})` (todas as TIRs se houver várias), `irr({-1000, 100}, {1, 12})` (repetições), `mirr(CFs, 10, 12)`, `payback`, `dpayback(CFs, 10)`, `profindex` |
+| Taxas e juros | `effrate(12, 12)`, `nomrate`, `eqrate(12, 12, 1)` (12 % a.a. ao mês), `realrate(13.75, 4.5)`, `cont2eff`, `eff2cont`, `simplefv(1000, 2, 6)`, `comdisc` (comercial), `ratdisc` (racional) |
+| Amortização e depreciação | `price(1000, 2, 4)`, `sac`, `sam` (matriz [k, prestação, juros, amortização, saldo]), `deprsl`, `deprsoyd`, `deprdb(custo, residual, vida, ano, [fator])` |
 | Complexos | `(1 + 2j)(3 - j)`, `10∠45°`, `abs(3 + 4i)`, `arg(i)` |
 | Ângulos | `sin(30°)` funciona em qualquer modo |
 | Números | `round(pi, 3)`, `round(1234, -2)` |
@@ -134,6 +138,16 @@ O botão **x̄** abre o painel de **estatística**:
 Os dados podem ser digitados (espaço, vírgula, ponto e vírgula ou linha), colados de uma
 planilha em português (vírgula decimal, um valor por linha) ou vir de uma lista da calculadora:
 basta escrever `L1` ou `seq(k^2, k, 1, 10)` no campo.
+
+O botão **Fin** abre o painel de **finanças** (taxas sempre em %):
+- *TVM*: os cinco campos da HP (N, I%YR, PV, PMT, FV); marque o que quer resolver. P/YR, C/YR
+  e BEGIN/END, taxa efetiva, juros totais, diagrama de fluxo (fora de escala) e saldo.
+- *Amortização*: Price, SAC, SAM ou americano, com carência; tabela completa, composição de cada
+  prestação (juros × amortização) e saldo devedor.
+- *Fluxo de caixa*: VPL, TIR (todas, se houver mais de uma), TIRM, payback simples e descontado,
+  índice de lucratividade, acumulados e o perfil VPL(i).
+- *Taxas*: converte uma taxa efetiva, nominal ou contínua para todos os períodos (dia a ano,
+  ano comercial de 360 dias) e calcula a taxa real com a inflação.
 
 O botão **Cat** abre o catálogo com todos os comandos, descrição e exemplo. Em **⚙** ficam o
 formato numérico (padrão, fixo, científico, engenharia), as casas decimais e a forma dos

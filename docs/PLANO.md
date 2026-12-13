@@ -16,7 +16,7 @@
 
 | Parte | Ferramenta |
 |---|---|
-| Núcleo | Python: SymPy, mpmath, NumPy (redes de micro-ondas e Touchstone implementados no próprio núcleo), numpy-financial (F7) |
+| Núcleo | Python: SymPy, mpmath, NumPy (redes de micro-ondas e Touchstone implementados no próprio núcleo) (finanças implementadas no próprio núcleo, F7) |
 | Execução no app | Pyodide (Python 3.14 em WebAssembly), num Web Worker |
 | Interface | TypeScript + Vite, KaTeX; MathLive (F1), Plotly.js (F3), JSXGraph (F8) |
 | Offline | Service worker (vite-plugin-pwa / Workbox) pré-carregando tudo |
@@ -34,7 +34,7 @@
 | **F4** | Carta de Smith, parâmetros S, Touchstone, guias de onda | **Concluída** |
 | **F5** | Matrizes, polinômios e frações parciais, teoria dos números, EDOs, transformadas, cálculo vetorial, triângulos | **Concluída** |
 | **F6** | Estatística e inferência | **Concluída** |
-| **F7** | Finanças (TVM, VPL/TIR, Price/SAC, taxas) | |
+| **F7** | Finanças (TVM, VPL/TIR, Price/SAC, taxas) | **Concluída** |
 | **F8** | Planilha, geometria dinâmica, editor de programas Python | |
 | **F9** | Layout mobile, APK (Capacitor), instalador Windows (Tauri) | |
 
@@ -145,6 +145,14 @@ constantes, catálogo de comandos.
   Com dados racionais os ajustes polinomiais são exatos (equações normais no SymPy).
 - **Resultados nomeados:** testes devolvem listas de igualdades (`{t = 2.4, gl = 15, p = …}`). As
   igualdades agora aparecem como `x = 2` em vez de `Eq(x, 2)` (o motor lê de volta igual).
+- **Finanças sem numpy-financial (F7):** TVM pela equação da HP,
+  PV·(1+i)^N + PMT·(1+i·S)·((1+i)^N − 1)/i + FV = 0, com S = 1 em BEGIN e a taxa por período
+  (1 + I%YR/(100·C/YR))^(C/YR/P/YR) − 1. N, PV, PMT e FV são exatos; I%YR é numérica (varredura
+  e `findroot`). A TIR vem das raízes reais do polinômio em v = 1/(1 + i), refinadas no mpmath,
+  e por isso aparecem todas quando há várias trocas de sinal. Taxas em %; sinais da HP (recebido +,
+  pago −); conversões de período em ano comercial de 360 dias. Conferido com o financiamento
+  200 000 / 360 meses / 9 % (PMT = 1 609,25), 12 % a.a. nominal = 12,6825 % efetiva e identidades
+  (VPL na TIR = 0, ida e volta das cinco variáveis do TVM, soma das depreciações).
 - **Guia circular:** o mpmath conta x = 0 como primeiro zero de J0′; o TE01 usa p′01 = 3,8317.
 - **Carta de Smith:** traço `scattersmith` do Plotly (impedância normalizada). Círculos no plano Γ
   são enviados como z = (1 + Γ)/(1 − Γ), sem os pontos com |Γ| > 1.

@@ -24,6 +24,10 @@ const PERMITIDAS: ReadonlySet<FuncaoApi> = new Set<FuncaoApi>([
   "estatistica2_json",
   "inferencia_json",
   "probabilidade_json",
+  "tvm_json",
+  "amortizacao_json",
+  "fluxo_caixa_json",
+  "taxas_json",
 ]);
 
 let api: Record<FuncaoApi, (...args: string[]) => unknown> | undefined;

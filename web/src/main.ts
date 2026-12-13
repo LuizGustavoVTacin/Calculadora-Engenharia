@@ -10,6 +10,7 @@ import { blocoResultado, itemCalculando, itemHistorico } from "./exibicao";
 import { abrirGrafico } from "./grafico";
 import { Motor } from "./motor";
 import { abrirEstatistica } from "./estatistica";
+import { abrirFinancas } from "./financas";
 import { abrirRedes } from "./redes";
 import { abrirCatalogo, abrirConfiguracoes, abrirVariaveis } from "./paineis";
 import { PilhaRPN } from "./rpn";
@@ -463,6 +464,11 @@ $("abrir-redes").addEventListener("click", () => {
 $("abrir-estatistica").addEventListener("click", () => {
   if (!pronto) return;
   abrirEstatistica({ motor });
+});
+
+$("abrir-financas").addEventListener("click", () => {
+  if (!pronto) return;
+  abrirFinancas({ motor });
 });
 
 $("abrir-variaveis").addEventListener("click", async () => {

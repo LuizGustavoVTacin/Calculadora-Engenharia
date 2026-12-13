@@ -8,15 +8,19 @@ import type {
   Opcoes,
   Pedido,
   Resposta,
+  RespostaAmortizacao,
   RespostaAmplificador,
   RespostaDuasVar,
+  RespostaFluxo,
   RespostaGrafico,
   RespostaInferencia,
   RespostaProbabilidade,
   RespostaSmith,
   RespostaSolve,
+  RespostaTaxas,
   RespostaTabela,
   RespostaTouchstone,
+  RespostaTvm,
   RespostaUmaVar,
   Resultado,
   Variavel,
@@ -136,6 +140,23 @@ export class Motor {
 
   async probabilidade(pedido: object): Promise<RespostaProbabilidade> {
     return JSON.parse(await this.chamar("probabilidade_json", JSON.stringify(pedido)));
+  }
+
+  /** Painel de finanças (ver `calceng.financas`). */
+  async tvm(pedido: object): Promise<RespostaTvm> {
+    return JSON.parse(await this.chamar("tvm_json", JSON.stringify(pedido)));
+  }
+
+  async amortizacao(pedido: object): Promise<RespostaAmortizacao> {
+    return JSON.parse(await this.chamar("amortizacao_json", JSON.stringify(pedido)));
+  }
+
+  async fluxoCaixa(pedido: object): Promise<RespostaFluxo> {
+    return JSON.parse(await this.chamar("fluxo_caixa_json", JSON.stringify(pedido)));
+  }
+
+  async taxas(pedido: object): Promise<RespostaTaxas> {
+    return JSON.parse(await this.chamar("taxas_json", JSON.stringify(pedido)));
   }
 
   private async chamar(funcao: FuncaoApi, ...args: string[]): Promise<string> {

@@ -255,6 +255,61 @@ export type RespostaProbabilidade =
     }
   | Falha;
 
+// ------------------------------------------------------------------ finanças (F7)
+
+export type VariavelTvm = "n" | "i" | "pv" | "pmt" | "fv";
+
+export type RespostaTvm =
+  | {
+      ok: true;
+      valores: Record<VariavelTvm, number>;
+      resolvido: VariavelTvm;
+      taxa_periodo: number;
+      taxa_efetiva_anual: number;
+      total_pagamentos: number;
+      juros_totais: number;
+      saldos: number[];
+      fluxos: number[];
+    }
+  | Falha;
+
+export type RespostaAmortizacao =
+  | {
+      ok: true;
+      sistema: string;
+      nome: string;
+      linhas: [number, number, number, number, number][];
+      totais: { prestacoes: number; juros: number; amortizacao: number };
+    }
+  | Falha;
+
+export type RespostaFluxo =
+  | {
+      ok: true;
+      n: number;
+      fluxos: number[];
+      taxa: number;
+      vpl: number;
+      tir: number[];
+      tirm: number | null;
+      payback: number | null;
+      payback_descontado: number | null;
+      il: number | null;
+      perfil: { taxa: number[]; vpl: (number | null)[] };
+      acumulado: number[];
+      acumulado_descontado: number[];
+      avisos: string[];
+    }
+  | Falha;
+
+export type RespostaTaxas =
+  | {
+      ok: true;
+      efetivas: { periodo: string; rotulo: string; taxa: number }[];
+      outras: { rotulo: string; taxa: number }[];
+    }
+  | Falha;
+
 /** Funções de `calceng.api` que a interface pode chamar. */
 export type FuncaoApi =
   | "avaliar_json"
@@ -275,7 +330,11 @@ export type FuncaoApi =
   | "estatistica1_json"
   | "estatistica2_json"
   | "inferencia_json"
-  | "probabilidade_json";
+  | "probabilidade_json"
+  | "tvm_json"
+  | "amortizacao_json"
+  | "fluxo_caixa_json"
+  | "taxas_json";
 
 export type Pedido =
   | { id: number; tipo: "iniciar"; base: string }

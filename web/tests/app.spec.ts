@@ -445,3 +445,53 @@ test("Estatística: 1 e 2 variáveis, inferência e probabilidades", async ({ pa
   await expect(dlg.locator(".grafico-status")).toContainText("0 ≤ p ≤ 1");
   expect(externas).toEqual([]);
 });
+
+test("Finanças: TVM, amortização, fluxo de caixa e taxas", async ({ page }) => {
+  const externas = await abrir(page);
+  const item = await calcular(page, "tvmpmt(360, 9, 200000, 0, 12)");
+  await expect(item).toContainText("-1609.24523389");
+  await page.locator("#abrir-financas").click();
+  const dlg = page.locator("#painel-financas");
+  const resultado = dlg.locator(".est-resultado");
+
+  // TVM: resolve PMT, depois N a partir do PMT encontrado
+  await dlg.locator('[data-aba="tvm"]').click();
+  await dlg.locator("input[name=n]").fill("30*12");
+  await dlg.locator('input[name=resolver][value="pmt"]').check();
+  await expect(dlg.locator("input[name=pmt]")).toHaveValue("-1609.2452338896");
+  await expect(resultado).toContainText("Juros totais379 328.28");
+  await expect(dlg.locator(".plot")).toHaveCount(2);
+  await dlg.locator('input[name=resolver][value="n"]').check();
+  await expect(dlg.locator("input[name=n]")).toHaveValue("360");
+
+  // amortização SAC: amortização constante
+  await dlg.locator('[data-aba="amort"]').click();
+  await dlg.locator("select[name=sistema]").selectOption("sac");
+  await dlg.locator("input[name=pv]").fill("1000");
+  await dlg.locator("input[name=i]").fill("2");
+  await dlg.locator("input[name=n]").fill("4");
+  await expect(resultado).toContainText("Total de juros50.00");
+  await expect(dlg.locator(".fin-amortizacao tbody tr")).toHaveCount(5);
+
+  // fluxo de caixa
+  await dlg.locator('[data-aba="fluxo"]').click();
+  await dlg.locator("textarea[name=fluxos]").fill("-1000 300 400 500");
+  await dlg.locator("input[name=taxa]").fill("10");
+  await expect(dlg.locator(".est-veredito")).toContainText("inviável");
+  await expect(resultado).toContainText("TIR8.8963395 %");
+  await expect(resultado).toContainText("Payback simples2.6 períodos");
+
+  // taxas: 12 % a.a. nominal capitalizada mensalmente = 1 % a.m.
+  await dlg.locator('[data-aba="taxas"]').click();
+  await dlg.locator("input[name=taxa]").fill("12");
+  await dlg.locator("select[name=tipo]").selectOption("nominal");
+  await dlg.locator("select[name=periodo]").selectOption("ano");
+  await dlg.locator("select[name=capitalizacao]").selectOption("mes");
+  await expect(dlg.locator(".fin-taxas")).toContainText("ao mês1 %");
+  await expect(dlg.locator(".fin-taxas")).toContainText("ao ano12.68250301 %");
+
+  // erro no status
+  await dlg.locator("input[name=taxa]").fill("abc");
+  await expect(dlg.locator(".grafico-status")).toHaveClass(/erro/);
+  expect(externas).toEqual([]);
+});
