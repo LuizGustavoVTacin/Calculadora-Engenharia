@@ -1122,3 +1122,76 @@ math-field::part(virtual-keyboard-toggle) {
     overflow-y: auto;
   }
 }
+
+/* ------------------------------------------------------------ estatística */
+
+.grafico-lateral textarea.dados {
+  font: inherit;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--borda);
+  background: var(--fundo);
+  color: var(--texto);
+}
+
+.grafico-lateral select {
+  width: 100%;
+  min-width: 0;
+}
+
+.campo-dica {
+  color: var(--suave);
+  font-size: 0.75rem;
+}
+
+.est-campos,
+.est-resultado {
+  display: grid;
+  gap: 8px;
+}
+
+.est-resultado:empty {
+  display: none;
+}
+
+.est-opcao {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+}
+
+.est-equacao,
+.est-probabilidade {
+  margin: 0;
+  font-family: var(--mono);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.est-probabilidade {
+  font-size: 1.05rem;
+}
+
+.est-veredito.rejeita {
+  color: var(--erro);
+}
+
+.est-veredito.mantem {
+  color: var(--ok);
+}
+
+.est-modelos td:first-child {
+  font-family: inherit;
+  text-align: left;
+}
+
+.est-modelos tr.selecionado td {
+  font-weight: 700;
+  color: var(--destaque);
+}

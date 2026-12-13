@@ -87,6 +87,10 @@ class ImpressoraTexto(StrPrinter):
     _print_ImmutableDenseMatrix = _print_MatrixBase
     _print_MutableDenseMatrix = _print_MatrixBase
 
+    def _print_Equality(self, expr):
+        # x = 2 (e não Eq(x, 2)): o motor lê essa forma de volta como equação
+        return f"{self._print(expr.lhs)} = {self._print(expr.rhs)}"
+
     def _print_BooleanTrue(self, expr):
         return "true"
 

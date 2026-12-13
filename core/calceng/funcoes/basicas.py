@@ -112,12 +112,6 @@ def size(lista):
     return sp.Integer(len(_exigir_lista(lista, "size")))
 
 
-@funcao("Listas", "Média aritmética dos elementos", exemplo="mean({1, 2, 3, 4})")
-def mean(lista):
-    lista = _exigir_lista(lista, "mean")
-    return sp.Add(*lista.args) / len(lista)
-
-
 @funcao("Listas", "Lista em ordem crescente", exemplo="sort({3, 1, 2})")
 def sort(lista):
     return Lista(*sorted(_exigir_lista(lista, "sort").args, key=sp.default_sort_key))

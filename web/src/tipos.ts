@@ -177,6 +177,84 @@ export type RespostaAmplificador =
     }
   | Falha;
 
+// ------------------------------------------------------------------ estatística (F6)
+
+export interface LinhaResumo {
+  rotulo: string;
+  simbolo?: string;
+  valor: number | string | null;
+}
+
+export type RespostaUmaVar =
+  | {
+      ok: true;
+      n: number;
+      resumo: LinhaResumo[];
+      valores: number[];
+      frequencias: number[] | null;
+      caixa: {
+        q1: number;
+        mediana: number;
+        q3: number;
+        bigode_inf: number;
+        bigode_sup: number;
+        atipicos: number[];
+      } | null;
+      histograma: { bordas: number[]; contagens: number[]; largura: number };
+    }
+  | Falha;
+
+export interface AjusteModelo {
+  modelo: string;
+  nome: string;
+  forma: string;
+  ok: boolean;
+  erro?: string;
+  r2?: number | null;
+  texto?: string;
+  latex?: string;
+  completo?: string;
+  curva?: { x: number[]; y: (number | null)[] };
+  residuos?: number[];
+}
+
+export type RespostaDuasVar =
+  | { ok: true; n: number; x: number[]; y: number[]; resumo: LinhaResumo[]; ajustes: AjusteModelo[]; modelo: string }
+  | Falha;
+
+export type RespostaInferencia =
+  | {
+      ok: true;
+      tipo: "teste";
+      rejeita: boolean;
+      decisao: string;
+      linhas: LinhaResumo[];
+      grafico: {
+        distribuicao: "normal" | "t" | "chi2";
+        params: number[];
+        x: number[];
+        y: number[];
+        estatistica: number;
+        simbolo: string;
+        criticos: number[];
+        regioes: [number, number][];
+      };
+    }
+  | { ok: true; tipo: "intervalo"; confianca: number; linhas: LinhaResumo[]; intervalo: [number, number, number] }
+  | Falha;
+
+export type RespostaProbabilidade =
+  | {
+      ok: true;
+      discreta: boolean;
+      probabilidade: number;
+      x: number | null;
+      curva?: { x: number[]; y: number[] };
+      barras?: { k: number[]; p: number[] };
+      regiao: [number, number];
+    }
+  | Falha;
+
 /** Funções de `calceng.api` que a interface pode chamar. */
 export type FuncaoApi =
   | "avaliar_json"
@@ -193,7 +271,11 @@ export type FuncaoApi =
   | "tabela_json"
   | "touchstone_json"
   | "smith_json"
-  | "amplificador_json";
+  | "amplificador_json"
+  | "estatistica1_json"
+  | "estatistica2_json"
+  | "inferencia_json"
+  | "probabilidade_json";
 
 export type Pedido =
   | { id: number; tipo: "iniciar"; base: string }

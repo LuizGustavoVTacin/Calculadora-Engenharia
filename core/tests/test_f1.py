@@ -235,10 +235,10 @@ class TestCalculo:
         assert ok("sum(1/k^2, k, 1, oo)").exato == "pi**2/6"
 
     def test_equacao_e_solve(self):
-        assert ok("x^2 = 4").exato == "Eq(x**2, 4)"
+        assert ok("x^2 = 4").exato == "x**2 = 4"
         assert ok("solve(x^2 - 5x + 6 = 0, x)").exato == "{2, 3}"
         r = ok("solve({x + y = 3, x - y = 1}, {x, y})")
-        assert r.exato == "{Eq(x, 2), Eq(y, 1)}"
+        assert r.exato == "{x = 2, y = 1}"
 
     def test_limite_e_serie(self):
         assert ok("limit(sin(x)/x, x, 0)").exato == "1"
@@ -282,7 +282,7 @@ class TestIgualdades:
         assert ok("2 != 3").exato == "true"
 
     def test_equacao_dentro_de_lista(self):
-        assert ok("{x = 1, y = 2}").exato == "{Eq(x, 1), Eq(y, 2)}"
+        assert ok("{x = 1, y = 2}").exato == "{x = 1, y = 2}"
 
     def test_erros(self):
         assert "mais de um" in erro("x = 1 = 2")

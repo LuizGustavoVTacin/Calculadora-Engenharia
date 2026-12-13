@@ -9,11 +9,15 @@ import type {
   Pedido,
   Resposta,
   RespostaAmplificador,
+  RespostaDuasVar,
   RespostaGrafico,
+  RespostaInferencia,
+  RespostaProbabilidade,
   RespostaSmith,
   RespostaSolve,
   RespostaTabela,
   RespostaTouchstone,
+  RespostaUmaVar,
   Resultado,
   Variavel,
 } from "./tipos";
@@ -115,6 +119,23 @@ export class Motor {
 
   async amplificador(pedido: object): Promise<RespostaAmplificador> {
     return JSON.parse(await this.chamar("amplificador_json", JSON.stringify(pedido)));
+  }
+
+  /** Painel de estatística (ver `calceng.estatistica`). */
+  async estatistica1(pedido: object): Promise<RespostaUmaVar> {
+    return JSON.parse(await this.chamar("estatistica1_json", JSON.stringify(pedido)));
+  }
+
+  async estatistica2(pedido: object): Promise<RespostaDuasVar> {
+    return JSON.parse(await this.chamar("estatistica2_json", JSON.stringify(pedido)));
+  }
+
+  async inferencia(pedido: object): Promise<RespostaInferencia> {
+    return JSON.parse(await this.chamar("inferencia_json", JSON.stringify(pedido)));
+  }
+
+  async probabilidade(pedido: object): Promise<RespostaProbabilidade> {
+    return JSON.parse(await this.chamar("probabilidade_json", JSON.stringify(pedido)));
   }
 
   private async chamar(funcao: FuncaoApi, ...args: string[]): Promise<string> {

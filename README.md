@@ -4,7 +4,7 @@ Calculadora de engenharia completa, inspirada nas capacidades da HP Prime, com f
 **telecomunicações e antenas**. Funciona **100% offline** e só usa ferramentas gratuitas e de
 código aberto.
 
-> Estado: **F5 – Matemática de engenharia** (matrizes, polinômios, EDOs, transformadas, cálculo vetorial e triângulos) concluída. Veja o [plano de execução](docs/PLANO.md).
+> Estado: **F6 – Estatística e inferência** concluída. Veja o [plano de execução](docs/PLANO.md).
 
 ## Arquitetura
 
@@ -73,6 +73,10 @@ como nas HP: `2` ENTER `3` `+`).
 | Transformadas | `laplace(t*exp(-2t), t, s)`, `ilaplace(1/(s^2 + 3s + 2), s, t)`, `fourier(exp(-t^2), t, w)`, `ifourier`, `ztrans(a^n, n, z)`, `iztrans(z/((z - 1)*(z - 2)), z, n)`, `fft({1, 2, 3, 4})`, `ifft` |
 | Cálculo vetorial | `grad(f, [x, y, z])`, `divergence(F, [x, y, z])`, `curl(F, [x, y, z])`, `laplacian(f, [x, y])`, versões `…cyl` ([ρ, φ, z]) e `…sph` ([r, θ, φ]), `jacobian(F, [x, y])`, `cart2sph(1, 1, 1)`, `sph2cart`, `cart2cyl`, `cyl2cart` |
 | Triângulos | `trisss(3, 4, 5)`, `trisas(3, 90°, 4)`, `triasa(30°, 10, 60°)`, `triaas(30°, 60°, 5)`, `trissa(6, 8, 35°)` (caso ambíguo: uma linha por solução), `triarea(3, 4, 5)` |
+| Estatística | `mean(L, [freq])`, `median`, `mode`, `variance` (amostral), `pvariance`, `stddev`, `pstddev`, `quartiles(L)`, `iqr`, `quantile(L, 0.9)`, `skewness`, `kurtosis`, `zscore(x, μ, σ)` |
+| Distribuições | `normcdf(1.96)`, `norminv(0.975)`, `qfunc(3)`, `qinv(1e-6)`, `tcdf/tinv(p, ν)`, `chi2cdf/chi2inv`, `fcdf/finv`, `binompdf/binomcdf(k, n, p)`, `poisspdf/poisscdf`, `geompdf`, `exppdf/expcdf/expinv`, `rayleighpdf/rayleighcdf`, `ricepdf/ricecdf`, `marcumq(a, b)` |
+| Regressão | `linfit(X, Y)`, `polyfit(X, Y, 2)`, `expfit`, `logfit`, `powfit`, `rsquared(X, Y, f)`, `corr(X, Y)`, `cov(X, Y)` |
+| Inferência | `ztest1(x̄, μ0, σ, n, cauda)`, `ttest1(L, μ0)`, `ttest2(L1, L2)` (Welch), `proptest1`, `proptest2`, `zint1`, `tint1(L, 0.95)`, `zint2`, `tint2`, `propint1`, `propint2`, `chi2gof(obs, esp)`, `chi2ind([[20, 30], [30, 20]])`, `slopetest(X, Y)`, `slopeint` — resultados como `{t = 2.4, gl = 15, p = 0.0298}`; cauda −1, 0 ou 1 |
 | Complexos | `(1 + 2j)(3 - j)`, `10∠45°`, `abs(3 + 4i)`, `arg(i)` |
 | Ângulos | `sin(30°)` funciona em qualquer modo |
 | Números | `round(pi, 3)`, `round(1234, -2)` |
@@ -116,6 +120,20 @@ O botão **S** abre o painel de **micro-ondas**:
 
 Nas expressões, matrizes S usam a sintaxe `[[S11, S12], [S21, S22]]`, com polares se quiser:
 `S := [[0.72∠-116°, 0.03∠57°], [2.6∠76°, 0.73∠-54°]]`, depois `rollett(S)` ou `conjmatch(S)`.
+
+O botão **x̄** abre o painel de **estatística**:
+- *1 variável*: resumo (média, desvios, quartis, assimetria…), histograma e box plot, com
+  frequências opcionais.
+- *2 variáveis*: dispersão com o ajuste escolhido, comparação do R² dos seis modelos, resíduos e
+  um botão que copia `f(x) := …` para usar na calculadora.
+- *Inferência*: testes z, t, de proporção, χ² e da inclinação da regressão, ou o intervalo de
+  confiança; mostra a decisão e a distribuição sob H0 com a região crítica.
+- *Probabilidades*: P(X ≤ b), P(X ≥ a), P(a ≤ X ≤ b) ou a inversa, para 11 distribuições
+  (incluindo Rayleigh e Rice), com a área sombreada.
+
+Os dados podem ser digitados (espaço, vírgula, ponto e vírgula ou linha), colados de uma
+planilha em português (vírgula decimal, um valor por linha) ou vir de uma lista da calculadora:
+basta escrever `L1` ou `seq(k^2, k, 1, 10)` no campo.
 
 O botão **Cat** abre o catálogo com todos os comandos, descrição e exemplo. Em **⚙** ficam o
 formato numérico (padrão, fixo, científico, engenharia), as casas decimais e a forma dos

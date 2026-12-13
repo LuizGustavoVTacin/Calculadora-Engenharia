@@ -33,7 +33,7 @@
 | **F3** | Gráficos (funções, paramétricas, polares, sequências, inequações) com visão Tabela e sliders + antenas e arranjos | **Concluída** |
 | **F4** | Carta de Smith, parâmetros S, Touchstone, guias de onda | **Concluída** |
 | **F5** | Matrizes, polinômios e frações parciais, teoria dos números, EDOs, transformadas, cálculo vetorial, triângulos | **Concluída** |
-| **F6** | Estatística e inferência | |
+| **F6** | Estatística e inferência | **Concluída** |
 | **F7** | Finanças (TVM, VPL/TIR, Price/SAC, taxas) | |
 | **F8** | Planilha, geometria dinâmica, editor de programas Python | |
 | **F9** | Layout mobile, APK (Capacitor), instalador Windows (Tauri) | |
@@ -133,6 +133,18 @@ constantes, catálogo de comandos.
   SymPy (raízes exatas, multiplicidade e `diagonalize`).
 - **Comparações de Float no SymPy ≥ 1.13:** `Float(1.0) == 1` é False. Isso valeu nos testes e na
   impressão de `1.0*i` (agora `i`).
+- **Distribuições sem SciPy (F6):** cdf, sf e inversas em mpmath com 30 dígitos (beta e gama
+  incompletas; Q de Marcum por integração). A inversa isola a raiz por bissecção com 3 dígitos e
+  refina por Newton com a densidade; isso foi o que levou a inversa de Rice de ~7 s para ~1,5 s.
+  As caudas superiores usam a sf, sem o cancelamento de 1 − cdf. Conferidas com valores de
+  tabela e por identidades (t com ν = 1 é Cauchy, F(1, ν) = t², χ²(2) é exponencial, Rice com
+  ν = 0 é Rayleigh).
+- **Convenções estatísticas:** variância amostral por n − 1; quartis pela mediana de cada metade
+  (HP Prime/TI); `quantile` pelo tipo 7 do R (Excel); assimetria e curtose ajustadas do Excel;
+  ajustes exponencial, logarítmico e de potência pela reta linearizada, como nas calculadoras.
+  Com dados racionais os ajustes polinomiais são exatos (equações normais no SymPy).
+- **Resultados nomeados:** testes devolvem listas de igualdades (`{t = 2.4, gl = 15, p = …}`). As
+  igualdades agora aparecem como `x = 2` em vez de `Eq(x, 2)` (o motor lê de volta igual).
 - **Guia circular:** o mpmath conta x = 0 como primeiro zero de J0′; o TE01 usa p′01 = 3,8317.
 - **Carta de Smith:** traço `scattersmith` do Plotly (impedância normalizada). Círculos no plano Γ
   são enviados como z = (1 + Γ)/(1 − Γ), sem os pontos com |Γ| > 1.

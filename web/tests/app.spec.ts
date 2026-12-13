@@ -398,3 +398,50 @@ test("F5: matrizes, EDOs, transformadas e triângulos", async ({ page }) => {
   await expect(page.locator(".item").last()).toHaveAttribute("data-exato", "exp(x**2/2)");
   expect(externas).toEqual([]);
 });
+
+test("Estatística: 1 e 2 variáveis, inferência e probabilidades", async ({ page }) => {
+  const externas = await abrir(page);
+  await calcular(page, "L1 := {2, 4, 4, 4, 5, 5, 7, 9, 30}");
+  await page.locator("#abrir-estatistica").click();
+  const dlg = page.locator("#painel-estatistica");
+  const resultado = dlg.locator(".est-resultado");
+
+  // 1 variável, com os dados vindos de uma lista da calculadora
+  await dlg.locator('[data-aba="uma"]').click();
+  await dlg.locator("textarea[name=dados]").fill("L1");
+  await expect(resultado).toContainText("Mediana (Med)5");
+  await expect(resultado).toContainText("Q38");
+  await expect(dlg.locator(".plot")).toHaveCount(2);
+
+  // 2 variáveis: reta e comparação de modelos
+  await dlg.locator('[data-aba="duas"]').click();
+  await dlg.locator("textarea[name=x]").fill("1 2 3 4 5");
+  await dlg.locator("textarea[name=y]").fill("2.1 3.9 6.2 7.8 10.1");
+  await expect(dlg.locator(".est-equacao")).toHaveText("y = 1.99*x + 0.05");
+  await expect(dlg.locator(".est-modelos")).toContainText("Potência");
+
+  // inferência: teste t de uma média e o intervalo correspondente
+  await dlg.locator('[data-aba="inferencia"]').click();
+  await dlg.locator("select[name=teste]").selectOption("t1");
+  await dlg.locator("select[name=tipo]").selectOption("teste");
+  await dlg.locator("input[name=media]").fill("10.3");
+  await dlg.locator("input[name=s]").fill("0.5");
+  await dlg.locator("input[name=n]").fill("16");
+  await dlg.locator("input[name=mu0]").fill("10");
+  await expect(dlg.locator(".est-veredito")).toContainText("rejeita H0");
+  await expect(resultado).toContainText("gl15");
+  await dlg.locator("select[name=tipo]").selectOption("intervalo");
+  await expect(dlg.locator(".est-veredito")).toContainText("[10.0335688068, 10.5664311932]");
+
+  // probabilidades: binomial acumulada
+  await dlg.locator('[data-aba="probabilidade"]').click();
+  await dlg.locator("select[name=distribuicao]").selectOption("binomial");
+  await dlg.locator("select[name=modo]").selectOption("menor");
+  await dlg.locator("input[name=b]").fill("3");
+  await expect(dlg.locator(".est-probabilidade")).toHaveText("P(X ≤ 3) = 0.171875");
+
+  // erro aparece no status, sem quebrar o painel
+  await dlg.locator("input[name=param1]").fill("2");
+  await expect(dlg.locator(".grafico-status")).toContainText("0 ≤ p ≤ 1");
+  expect(externas).toEqual([]);
+});

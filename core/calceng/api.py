@@ -144,3 +144,28 @@ def smith_json(pedido_json: str) -> str:
 def amplificador_json(pedido_json: str) -> str:
     """Estabilidade e casamento de um transistor (ver calceng.microondas.amplificador)."""
     return _protegido(lambda: amplificador(json.loads(pedido_json), SESSAO))
+
+
+def estatistica1_json(pedido_json: str) -> str:
+    from calceng.estatistica import uma_variavel
+
+    return _protegido(lambda: uma_variavel(json.loads(pedido_json), SESSAO))
+
+
+def estatistica2_json(pedido_json: str) -> str:
+    from calceng.estatistica import duas_variaveis
+
+    pedido = json.loads(pedido_json)
+    return _protegido(lambda: duas_variaveis(pedido, SESSAO, int(pedido.get("digitos", 6))))
+
+
+def inferencia_json(pedido_json: str) -> str:
+    from calceng.estatistica import inferencia
+
+    return _protegido(lambda: inferencia(json.loads(pedido_json), SESSAO))
+
+
+def probabilidade_json(pedido_json: str) -> str:
+    from calceng.estatistica import probabilidade
+
+    return _protegido(lambda: probabilidade(json.loads(pedido_json)))

@@ -62,7 +62,7 @@ def valor(latex, sessao=None, **op):
         (r"2\angle90\degree", "2*i"),
         (r"\alpha+\alpha", "2*α"),
         (r"R_{L}+R_{L}", "2*R_L"),
-        (r"x^2=4", "Eq(x**2, 4)"),
+        (r"x^2=4", "x**2 = 4"),
     ],
 )
 def test_conversao(latex, esperado):

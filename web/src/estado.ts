@@ -123,3 +123,12 @@ export function estadoRedes(): unknown {
 export function salvarEstadoRedes(valor: unknown): void {
   gravar("redes", valor);
 }
+
+/** Dados e escolhas do painel de estatística. */
+export function estadoEstatistica(): unknown {
+  return ler<unknown>("estatistica", {});
+}
+
+export function salvarEstadoEstatistica(valor: unknown): void {
+  gravar("estatistica", valor);
+}

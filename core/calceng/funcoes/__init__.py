@@ -5,6 +5,7 @@ from calceng.funcoes import (  # noqa: F401
     basicas,
     edo,
     enlace,
+    estatistica,
     guias,
     linhas,
     matrizes,
