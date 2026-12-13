@@ -174,6 +174,17 @@ def _log(x, base=None):
     return sp.log(x, 10 if base is None else base)
 
 
+def _em_graus(info):
+    """Versão da função registrada que recebe e devolve ângulos em graus."""
+
+    def chamada(*args):
+        args = [a * sp.pi / 180 if k in info.angulos else a for k, a in enumerate(args)]
+        r = info.funcao(*args)
+        return r * 180 / sp.pi if info.retorna_angulo else r
+
+    return chamada
+
+
 def _namespace(opcoes: Opcoes, sessao: Sessao, ocultar: tuple[str, ...] = ()) -> dict:
     ns = dict(_namespace_base())
     ns["__builtins__"] = {}
@@ -198,7 +209,9 @@ def _namespace(opcoes: Opcoes, sessao: Sessao, ocultar: tuple[str, ...] = ()) ->
     ns["polar"] = ns["polar_"] = polar
 
     for nome, info in REGISTRO.items():
-        ns[nome] = info.funcao
+        ns[nome] = (
+            _em_graus(info) if graus and (info.angulos or info.retorna_angulo) else info.funcao
+        )
     for nome, (valor, *_) in CONSTANTES.items():
         ns[nome] = valor
     ns.update(sessao.valores())

@@ -8,7 +8,9 @@ import type {
   Opcoes,
   Pedido,
   Resposta,
+  RespostaGrafico,
   RespostaSolve,
+  RespostaTabela,
   Resultado,
   Variavel,
 } from "./tipos";
@@ -87,6 +89,16 @@ export class Motor {
     return JSON.parse(
       await this.chamar("resolver_formula_json", id, JSON.stringify(valores), alvo, JSON.stringify(opcoes), ""),
     );
+  }
+
+  /** Amostra os traços do gráfico (ver `calceng.grafico.grafico`). */
+  async grafico(pedido: object, opcoes: Opcoes): Promise<RespostaGrafico> {
+    return JSON.parse(await this.chamar("grafico_json", JSON.stringify(pedido), JSON.stringify(opcoes)));
+  }
+
+  /** Visão Tabela (ver `calceng.grafico.tabela`). */
+  async tabela(pedido: object, opcoes: Opcoes): Promise<RespostaTabela> {
+    return JSON.parse(await this.chamar("tabela_json", JSON.stringify(pedido), JSON.stringify(opcoes)));
   }
 
   private async chamar(funcao: FuncaoApi, ...args: string[]): Promise<string> {

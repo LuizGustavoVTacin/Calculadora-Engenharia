@@ -4,7 +4,7 @@ Calculadora de engenharia completa, inspirada nas capacidades da HP Prime, com f
 **telecomunicações e antenas**. Funciona **100% offline** e só usa ferramentas gratuitas e de
 código aberto.
 
-> Estado: **F2 – Telecom I** concluída. Veja o [plano de execução](docs/PLANO.md).
+> Estado: **F3 – Gráficos, antenas e arranjos** concluída. Veja o [plano de execução](docs/PLANO.md).
 
 ## Arquitetura
 
@@ -74,12 +74,23 @@ como nas HP: `2` ENTER `3` `+`).
 | Enlace | `fspl(1000, 2.4e9)`, `friis(20, 12, 3, 1000, 2.4e9)`, `fresnel(1, 5e3, 5e3, 2.4e9)`, `hata(900, 30, 1.5, 2)` |
 | Ruído | `ktb(1e6)`, `nf2t(3)`, `friisnf({1, 10}, {20, 0})`, `sensitivity(5, 1e6, 10)`, `shannon(20e6, 15)` |
 | Constantes | `c0`, `mu0`, `eps0`, `eta0`, `kB`, `qe`, `T0` (290 K), `Rearth` |
+| Antenas | `dipoler(0.5)`, `dipolerin(0.1)`, `dipoled(0.5)`, `monopoler(0.25)`, `loopr(0.1)`, `patch(10e9, 2.2, 1.588e-3)`, `helixd(10, 1, 0.25)`, `dishgain(1.2, 12e9)`, `aeff(20, 10e9)`, `dkraus(30°, 30°)`, `farfield(1.2, 12e9)`, `plf(45°)` |
+| Arranjos | `af(8, 0.5, 0, pi/2)`, `afw(chebw(10, 26), 0.5, 0, θ)`, `binomw(5)`, `chebw(10, 26)`, `scanbeta(0.5, 60°)`, `gratingd(60°)`, `arrayd(10, 0.5)`, `arrayhpbw(10, 0.5)` |
 
 O botão **Fx** abre o **Solve**: escolha uma fórmula (Friis, FSPL, EIRP, Fresnel, horizonte,
-λ, VSWR, perda de retorno, efeito pelicular, λ/4, coaxial, kTB, Te, sensibilidade, Eb/N0,
-Shannon), preencha todas as variáveis menos uma (ou marque a incógnita) e resolva. Os campos
+λ, VSWR, perda de retorno, efeito pelicular, λ/4, coaxial, área efetiva, refletor parabólico,
+campo distante, diretividade por larguras de feixe, kTB, Te, sensibilidade, Eb/N0, Shannon), preencha todas as variáveis menos uma (ou marque a incógnita) e resolva. Os campos
 aceitam prefixos SI (`2.4G`, `47p`, `10k`) e expressões com suas variáveis. A solução vai para o
 histórico e pode ser guardada como variável.
+
+O botão **Gr** abre os **gráficos**. Cada traço pode ser uma função `y(x)`, uma curva
+paramétrica `x(t), y(t)`, uma polar `r(θ)` (em escala linear ou em dB, normalizada ao máximo),
+uma sequência `u(n)` (explícita, ou recursiva com `u(n-1)`, `u(n-2)` e termos iniciais) ou uma
+relação em x e y: `x^2 + y^2 < 4` pinta a região e `x^2 + y^2 = 4` traça a curva. Nomes sem
+valor (`a*sin(b*x)`) viram **sliders**. Zoom e arraste recalculam as curvas na nova janela, e a
+visão **Tabela** lista os valores de cada traço. Os **modelos** prontos incluem padrões de
+dipolo e de arranjos (uniforme, binomial, Dolph-Chebyshev e varredura do feixe). Ângulos seguem a
+unidade da calculadora; com "polar como antena", 0° fica no topo.
 
 O botão **Cat** abre o catálogo com todos os comandos, descrição e exemplo. Em **⚙** ficam o
 formato numérico (padrão, fixo, científico, engenharia), as casas decimais e a forma dos

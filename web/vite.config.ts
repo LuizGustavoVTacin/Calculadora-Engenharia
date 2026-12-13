@@ -5,7 +5,8 @@ export default defineConfig({
   // Caminhos relativos: o mesmo build serve no GitHub Pages, no Tauri e no Capacitor.
   base: "./",
   worker: { format: "es" },
-  build: { target: "es2022" },
+  // O Plotly (~4,6 MB) fica num pedaço à parte, carregado só ao abrir os gráficos.
+  build: { target: "es2022", chunkSizeWarningLimit: 6000 },
   plugins: [
     VitePWA({
       registerType: "autoUpdate",

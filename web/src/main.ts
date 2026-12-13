@@ -7,6 +7,7 @@ import { criarEditorTextbook, type Editor, EditorTexto } from "./editor";
 import * as estado from "./estado";
 import { config } from "./estado";
 import { blocoResultado, itemCalculando, itemHistorico } from "./exibicao";
+import { abrirGrafico } from "./grafico";
 import { Motor } from "./motor";
 import { abrirCatalogo, abrirConfiguracoes, abrirVariaveis } from "./paineis";
 import { PilhaRPN } from "./rpn";
@@ -445,6 +446,11 @@ $("abrir-solve").addEventListener("click", async () => {
       return null;
     },
   });
+});
+
+$("abrir-grafico").addEventListener("click", () => {
+  if (!pronto) return;
+  abrirGrafico({ motor });
 });
 
 $("abrir-variaveis").addEventListener("click", async () => {

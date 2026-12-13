@@ -14,6 +14,7 @@ from calceng import __version__
 from calceng.catalogo import catalogo
 from calceng.formatacao import imprimir
 from calceng.formulas import lista_formulas, resolver_resultado
+from calceng.grafico import grafico, tabela
 from calceng.latex_entrada import latex_para_texto
 from calceng.motor import Opcoes, Resultado, avaliar, nomes_conhecidos, restaurar
 from calceng.sessao import Sessao
@@ -99,6 +100,24 @@ def resolver_formula_json(
             id_formula, json.loads(valores_json), alvo or None,
             Opcoes.de_dict(json.loads(opcoes_json)), SESSAO, chute or None,
         )  # fmt: skip
+        return _json({"ok": True, **r})
+    except Exception as exc:
+        return _json({"ok": False, "erro": str(exc)})
+
+
+def grafico_json(pedido_json: str, opcoes_json: str = "{}") -> str:
+    """Amostra os traços do gráfico (ver calceng.grafico.grafico)."""
+    try:
+        r = grafico(json.loads(pedido_json), Opcoes.de_dict(json.loads(opcoes_json)), SESSAO)
+        return _json({"ok": True, **r})
+    except Exception as exc:
+        return _json({"ok": False, "erro": str(exc)})
+
+
+def tabela_json(pedido_json: str, opcoes_json: str = "{}") -> str:
+    """Visão Tabela do gráfico (ver calceng.grafico.tabela)."""
+    try:
+        r = tabela(json.loads(pedido_json), Opcoes.de_dict(json.loads(opcoes_json)), SESSAO)
         return _json({"ok": True, **r})
     except Exception as exc:
         return _json({"ok": False, "erro": str(exc)})

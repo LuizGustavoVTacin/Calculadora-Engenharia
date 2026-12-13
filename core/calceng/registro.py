@@ -22,6 +22,8 @@ class InfoFuncao:
     referencia: str = ""
     exemplo: str = ""
     funcao: Callable | None = None
+    angulos: tuple[int, ...] = ()  # posições dos argumentos que são ângulos
+    retorna_angulo: bool = False
 
 
 REGISTRO: dict[str, InfoFuncao] = {}
@@ -48,11 +50,16 @@ def funcao(
     exemplo: str = "",
     sintaxe: str = "",
     por_elemento: bool = False,
+    angulos: tuple[int, ...] = (),
+    retorna_angulo: bool = False,
 ):
     """Registra uma função para uso nas expressões da calculadora.
 
     Com `por_elemento=True`, chamar a função com listas aplica-a a cada elemento:
     w2dbm({1, 2, 10}) → {30, 33.01…, 40}.
+
+    A função recebe e devolve ângulos em radianos. `angulos` (posições dos argumentos)
+    e `retorna_angulo` dizem ao motor o que converter quando a calculadora está em graus.
     """
 
     def decorar(fn: Callable) -> Callable:
@@ -76,6 +83,8 @@ def funcao(
             referencia,
             exemplo,
             chamada,
+            angulos,
+            retorna_angulo,
         )
         return fn
 

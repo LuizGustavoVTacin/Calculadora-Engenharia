@@ -66,6 +66,54 @@ export type RespostaSolve =
   | { ok: true; alvo: string; solucoes: { aproximado: string; latex: string; valor: string }[] }
   | { ok: false; erro: string };
 
+export type TipoTraco = "funcao" | "parametrica" | "polar" | "sequencia" | "implicita";
+
+/** Traço como o núcleo o recebe (`calceng.grafico.Traco`). */
+export interface TracoPedido {
+  id: string;
+  tipo: TipoTraco;
+  expr: string;
+  expr2: string;
+  iniciais: string;
+  db: boolean;
+}
+
+export type Numeros = (number | null)[];
+
+export interface Curva {
+  x: Numeros;
+  y: Numeros;
+  t?: Numeros;
+  r?: Numeros;
+  theta?: Numeros;
+}
+
+export interface Grade {
+  x: Numeros;
+  y: Numeros;
+  z: Numeros[];
+  modo: "regiao" | "curva";
+  relacao: "<" | "<=" | ">" | ">=" | "=";
+}
+
+export type TracoResposta = { id: string; tipo: TipoTraco } & (
+  | { ok: true; curvas: Curva[]; grade?: Grade }
+  | { ok: false; erro: string }
+);
+
+export type RespostaGrafico =
+  | { ok: true; tracos: TracoResposta[]; parametros: string[]; y: [number, number] }
+  | { ok: false; erro: string };
+
+export type RespostaTabela =
+  | {
+      ok: true;
+      variavel: Numeros;
+      colunas: ({ nome: string; id: string } & ({ valores: Numeros } | { erro: string }))[];
+      parametros: string[];
+    }
+  | { ok: false; erro: string };
+
 /** Funções de `calceng.api` que a interface pode chamar. */
 export type FuncaoApi =
   | "avaliar_json"
@@ -77,7 +125,9 @@ export type FuncaoApi =
   | "limpar_sessao"
   | "catalogo_json"
   | "formulas_json"
-  | "resolver_formula_json";
+  | "resolver_formula_json"
+  | "grafico_json"
+  | "tabela_json";
 
 export type Pedido =
   | { id: number; tipo: "iniciar"; base: string }

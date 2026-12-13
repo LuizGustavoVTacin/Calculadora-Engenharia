@@ -72,5 +72,8 @@ test("funciona em modo avião depois de aberto uma vez", async ({ page, context 
   await esperarPronto(page);
   await expect(await calcular(page, "integrate(2x, x)")).toHaveAttribute("data-exato", "x**2");
   await expect(await calcular(page, "w2dbm(1000)")).toHaveAttribute("data-exato", "60");
+  // o Plotly (carregado só ao abrir os gráficos) também veio do cache
+  await page.locator("#abrir-grafico").click();
+  await expect(page.locator("#painel-grafico .plot .main-svg").first()).toBeAttached();
   expect(externas).toEqual([]);
 });

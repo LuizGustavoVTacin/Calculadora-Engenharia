@@ -224,3 +224,73 @@ test("Solve: captura de tela", async ({ page }) => {
   await expect(painel.locator(".solve-solucao")).toHaveCount(1);
   await page.screenshot({ path: "test-results/solve.png" });
 });
+
+test("Gráficos: função, erro por traço, tabela e sliders", async ({ page }) => {
+  const externas = await abrir(page);
+  await page.evaluate(() => localStorage.removeItem("calceng.grafico"));
+  await page.locator("#abrir-grafico").click();
+  const painel = page.locator("#painel-grafico");
+  const plot = painel.locator(".plot");
+  // traço padrão sin(x): uma curva desenhada
+  await expect(plot.locator(".scatterlayer .trace")).toHaveCount(1);
+
+  const expr = painel.locator('.traco[data-id="1"] input[name="expr"]');
+  await expr.fill("a*x^2 + sin(x");
+  await expect(painel.locator('.traco[data-id="1"] .traco-erro')).toContainText("Erro");
+  await expr.fill("a*x^2");
+  await expect(painel.locator('.traco[data-id="1"] .traco-erro')).toBeEmpty();
+  // o parâmetro livre a ganhou um slider
+  const valorA = painel.locator('.slider[data-nome="a"] .slider-valor');
+  await expect(valorA).toBeVisible();
+  await valorA.fill("3");
+  await valorA.dispatchEvent("change");
+
+  // segundo traço: paramétrica
+  await painel.locator('[data-acao="adicionar"]').click();
+  const t2 = painel.locator('.traco[data-id="2"]');
+  await t2.locator('select[name="tipo"]').selectOption("parametrica");
+  await t2.locator('input[name="expr"]').fill("cos(t)");
+  await t2.locator('input[name="expr2"]').fill("sin(t)");
+  await expect(plot.locator(".scatterlayer .trace")).toHaveCount(2);
+
+  // visão Tabela: F1 = 3x², X2/Y2 da paramétrica
+  await painel.locator('[data-vista="tabela"]').click();
+  const linhas = painel.locator(".tabela-grafico tbody tr");
+  await expect(linhas).toHaveCount(20);
+  await expect(painel.locator(".tabela-grafico thead th")).toHaveText(["x / t", "F1", "X2", "Y2"]);
+  await expect(linhas.nth(2).locator("td").first()).toHaveText("12");
+
+  // o estado continua lá ao reabrir
+  await painel.locator(".fechar").click();
+  await page.locator("#abrir-grafico").click();
+  await expect(painel.locator('.traco[data-id="1"] input[name="expr"]')).toHaveValue("a*x^2");
+  expect(externas).toEqual([]);
+});
+
+test("Gráficos: modelo de arranjo em polar (dB), sequência e região", async ({ page }) => {
+  const externas = await abrir(page);
+  await page.evaluate(() => localStorage.removeItem("calceng.grafico"));
+  await page.locator("#abrir-grafico").click();
+  const painel = page.locator("#painel-grafico");
+  const plot = painel.locator(".plot");
+
+  await painel.locator("select.modelos").selectOption({ label: "Dolph-Chebyshev × uniforme (dB)" });
+  await expect(plot.locator(".polarlayer .trace")).toHaveCount(2);
+  for (const nome of ["N", "R", "d", "β"]) await expect(painel.locator(`.slider[data-nome="${nome}"]`)).toBeVisible();
+  await expect(painel.locator(".traco-erro:not(:empty)")).toHaveCount(0);
+  const valorN = painel.locator('.slider[data-nome="N"] .slider-valor');
+  await valorN.fill("16");
+  await valorN.dispatchEvent("change");
+  await expect(painel.locator(".grafico-status")).toHaveText("");
+  await page.screenshot({ path: "test-results/grafico-arranjo.png" });
+
+  await painel.locator("select.modelos").selectOption({ label: "Fibonacci" });
+  await expect(plot.locator(".scatterlayer .trace")).toHaveCount(1);
+  await expect(plot.locator(".scatterlayer .point")).toHaveCount(15);
+
+  await painel.locator("select.modelos").selectOption({ label: "Região entre curvas" });
+  await expect(plot.locator(".heatmaplayer image, .imagelayer image")).toHaveCount(2);
+  await expect(plot.locator(".contourlayer .contourlevel path").first()).toBeAttached();
+  await page.screenshot({ path: "test-results/grafico-regiao.png" });
+  expect(externas).toEqual([]);
+});

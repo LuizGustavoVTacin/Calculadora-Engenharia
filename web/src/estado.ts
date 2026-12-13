@@ -105,3 +105,12 @@ export function sessao(): string | null {
 export function salvarSessao(json: string): void {
   gravar("sessao", json);
 }
+
+/** Traços, janela e sliders do painel de gráficos. */
+export function estadoGrafico(): unknown {
+  return ler<unknown>("grafico", {});
+}
+
+export function salvarEstadoGrafico(valor: unknown): void {
+  gravar("grafico", valor);
+}
