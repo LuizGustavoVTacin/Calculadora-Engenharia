@@ -182,3 +182,23 @@ def test_api_planilha():
     assert r["ok"] and r["celulas"]["A2"]["exato"] == "1024"
     assert not json.loads(api.planilha_json(json.dumps({"celulas": {"ZZ1": "1"}})))["ok"]
     assert json.loads(api.planilha_importar_json("{1, 2}"))["grade"] == [["1"], ["2"]]
+
+
+def test_revisao_saidas_de_programa():
+    from calceng import programas as pg
+    from calceng.motor import Opcoes, avaliar
+    from calceng.sessao import Sessao
+
+    o, s = Opcoes(), Sessao()
+    cod = (
+        "def dic():\n    return {'a': 1}\n\n"
+        "def ger():\n    return (k for k in range(3))\n\n"
+        "def ver(x):\n    return x > 2\n"
+    )
+    assert pg.executar("rev", cod, s, o)["ok"]
+    for e in ("dic()", "ger()"):
+        r = avaliar(e, o, s)
+        assert not r.ok and "não usa" in r.erro, r.erro
+    assert avaliar("ver(3)", o, s).exato == "true"
+    assert pg.executar("rev2", "def sim():\n    return 1 < 2\n", s, o)["ok"]
+    assert avaliar("sim()", o, s).exato == "true"

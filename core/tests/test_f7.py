@@ -222,3 +222,15 @@ def test_api_json():
     assert r["tir"] == pytest.approx([10])
     r = json.loads(api.taxas_json(json.dumps({"taxa": "abc", "tipo": "efetiva"})))
     assert not r["ok"]
+
+
+def test_revisao_taxas_e_funcao_desconhecida():
+    from calceng.motor import Opcoes, avaliar
+    from calceng.sessao import Sessao
+
+    o, s = Opcoes(), Sessao()
+    for e in ("effrate(12, 0)", "nomrate(12, 0)", "effrate(12, -1)", "realrate(10, -100)"):
+        r = avaliar(e, o, s)
+        assert not r.ok, e
+    r = avaliar("foo(1, 2)", o, s)
+    assert not r.ok and "função desconhecida" in r.erro

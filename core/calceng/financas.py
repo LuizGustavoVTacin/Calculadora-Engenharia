@@ -273,13 +273,20 @@ def indice_lucratividade(i_pct, fluxos: list):
 # ---------------------------------------------------------------- taxas
 
 
+def _capitalizacoes(m) -> None:
+    if _f(m) <= 0:
+        raise ValueError("o número de capitalizações deve ser positivo")
+
+
 def efetiva(nominal_pct, m):
     """Taxa efetiva (%) de uma nominal com m capitalizações no período (HP: EFF%)."""
+    _capitalizacoes(m)
     return ((1 + nominal_pct / 100 / m) ** m - 1) * 100
 
 
 def nominal(efetiva_pct, m):
     """Taxa nominal (%) com m capitalizações que equivale à efetiva (HP: NOM%)."""
+    _capitalizacoes(m)
     e = efetiva_pct / 100
     if _f(e) <= -1:
         raise ValueError("a taxa efetiva deve ser maior que −100 %")
@@ -298,6 +305,8 @@ def equivalente(i_pct, de, para):
 
 def real(nominal_pct, inflacao_pct):
     """Taxa real pela equação de Fisher: (1 + i) = (1 + r)(1 + π)."""
+    if _f(inflacao_pct) <= -100:
+        raise ValueError("a inflação deve ser maior que −100 %")
     return ((1 + nominal_pct / 100) / (1 + inflacao_pct / 100) - 1) * 100
 
 

@@ -67,10 +67,17 @@ def _converter_saida(r):
             r = r.item()
     except ImportError:  # pragma: no cover - numpy sempre presente
         pass
-    if isinstance(r, float | int | complex) and not isinstance(r, bool):
+    if isinstance(r, bool):  # como as comparações da calculadora (3 > 2 → true)
+        return sp.true if r else sp.false
+    if isinstance(r, float | int | complex):
         return sp.sympify(r)
     if isinstance(r, list | tuple):
         return Lista(*[_converter_saida(v) for v in r])
+    if not isinstance(r, sp.Basic | sp.MatrixBase):
+        raise ValueError(
+            f"a função devolveu um {type(r).__name__}, que a calculadora não usa: "
+            "devolva número, expressão, lista (list) ou matriz"
+        )
     return normalizar(r)
 
 

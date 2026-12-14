@@ -409,6 +409,9 @@ def _mensagem_erro(exc: Exception) -> str:
         return "erro de sintaxe"
     if isinstance(exc, NameError):
         return f"nome desconhecido: {exc}"
+    if isinstance(exc, TypeError) and "can't multiply sequence" in str(exc):
+        # foo(1, 2) com foo desconhecido vira foo·(1, 2): símbolo vezes tupla
+        return "função desconhecida: confira o nome no catálogo"
     if isinstance(exc, TypeError) and "argument" in str(exc):
         return f"número de argumentos errado: {exc}"
     return str(exc) or type(exc).__name__
