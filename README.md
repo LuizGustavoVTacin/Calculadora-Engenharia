@@ -114,7 +114,7 @@ como nas HP: `2` ENTER `3` `+`).
 | Números | `round(pi, 3)`, `round(1234, -2)` |
 | RF | `dbm2w(30)`, `dbm2dbuv(-60)`, `vswr2gamma(1.5)`, `zl2gamma(75, 50)`, `skindepth(1e9, 5.8e7)` |
 | Linhas | `zin(100, 50, 1/8)`, `qwt(50, 100)`, `msw(50, 1.6, 4.4)`, `slz0(0.2, 0.32, 2.2)`, `cpwz0(1, 0.5, 1.6, 4.4)`, `lmatch(200 - 100i, 100)` |
-| Enlace | `fspl(1000, 2.4e9)`, `friis(20, 12, 3, 1000, 2.4e9)`, `fresnel(1, 5e3, 5e3, 2.4e9)`, `hata(900, 30, 1.5, 2)` |
+| Enlace | `fspl(1000, 2.4e9)`, `friis(20, 12, 3, 1000, 2.4e9)`, `fresnel(1, 5e3, 5e3, 2.4e9)`, `hata(900, 30, 1.5, 2)`, `rainatt(50, 12)` |
 | Ruído | `ktb(1e6)`, `nf2t(3)`, `friisnf({1, 10}, {20, 0})`, `sensitivity(5, 1e6, 10)`, `shannon(20e6, 15)` |
 | Constantes | `c0`, `mu0`, `eps0`, `eta0`, `kB`, `qe`, `T0` (290 K), `Rearth` |
 | Antenas | `dipoler(0.5)`, `dipolerin(0.1)`, `dipoled(0.5)`, `monopoler(0.25)`, `loopr(0.1)`, `patch(10e9, 2.2, 1.588e-3)`, `helixd(10, 1, 0.25)`, `dishgain(1.2, 12e9)`, `aeff(20, 10e9)`, `dkraus(30°, 30°)`, `farfield(1.2, 12e9)`, `plf(45°)` |

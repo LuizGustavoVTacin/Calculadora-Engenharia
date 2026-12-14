@@ -345,3 +345,40 @@ def test_api_json():
     assert r["probabilidade"] == pytest.approx(0.2671201962031798)
     r = json.loads(api.estatistica2_json(json.dumps({"x": "1 2", "y": "3", "modelo": "linear"})))
     assert not r["ok"] and "X tem 2" in r["erro"]
+
+
+@pytest.mark.parametrize(
+    "expr, trecho",
+    [  # davam probabilidade negativa ou maior que 1, nan, ou erro cru do Python
+        ("binompdf(2, 5, 1.5)", "0 ≤ p ≤ 1"),
+        ("binomcdf(2, 5, -0.1)", "0 ≤ p ≤ 1"),
+        ("geompdf(1, 2)", "0 < p ≤ 1"),
+        ("geomcdf(1, 0)", "0 < p ≤ 1"),
+        ("expcdf(1, -1)", "λ"),
+        ("exppdf(1, 0)", "λ"),
+        ("expinv(0.5, 0)", "λ"),
+        ("poisspdf(1, -1)", "λ"),
+        ("poisscdf(1, -1)", "λ"),
+        ("normpdf(0, 0, 0)", "σ"),
+        ("normcdf(1, 0, -1)", "σ"),
+        ("norminv(0.5, 0, -1)", "σ"),
+        ("rayleighpdf(1, 0)", "σ"),
+        ("rayleighcdf(1, -1)", "σ"),
+        ("ricepdf(1, 1, -1)", "σ"),
+        ("tpdf(0, -1)", "graus de liberdade"),
+        ("tinv(0.9, -1)", "graus de liberdade"),
+        ("chi2pdf(1, 0)", "graus de liberdade"),
+        ("chi2inv(0.5, 0)", "graus de liberdade"),
+        ("finv(0.95, -1, 10)", "graus de liberdade"),
+        ("zscore(85, 70, 0)", "σ"),
+    ],
+)
+def test_revisao_parametros_invalidos(expr, trecho):
+    assert trecho in erro(expr)
+
+
+def test_revisao_parametros_simbolicos_continuam():
+    s = sp.Symbol("s")
+    assert cas("normcdf(x, m, s)").has(s)
+    assert cas("exppdf(1, L)").has(sp.Symbol("L"))
+    assert cas("binompdf(2, n, p)").has(sp.Symbol("p"))

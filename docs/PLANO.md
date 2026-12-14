@@ -77,8 +77,14 @@ constantes, catálogo de comandos.
 - **Referências da F2:** microfita, stripline e rede L conferidas com os exemplos 3.6, 3.7 e
   5.1 do Pozar (*Microwave Engineering*); CPW pela fórmula de integrais elípticas (no ar com
   k = 1/√2, Z0 = 30π). Os testes ficam em `core/tests/test_f2.py`.
-- **Atenuação por chuva (ITU-R P.838)** ficou para depois: precisa da tabela oficial de
-  coeficientes k e α, que será transcrita da recomendação, não de memória.
+- **Atenuação por chuva (ITU-R P.838-3):** `raink`, `rainalpha` e `rainatt` (γ = k·R^α em dB/km,
+  f em GHz, R em mm/h, com inclinação da polarização e elevação). Os coeficientes das Tabelas 1 a
+  4 foram transcritos da implementação de referência ITU-Rpy (o site da ITU recusa download
+  automático do PDF) e os testes conferem k e α com valores da Tabela 5 (1, 4, 10, 30 e 100 GHz).
+- **Fórmulas empíricas saem em decimal:** Hata, COST-231 e a análise/síntese de microfita e
+  stripline têm coeficientes decimais; só com argumentos inteiros a forma exata virava uma
+  expressão enorme (erro do Python em `hata(900, 30, 2, 1)`, minutos em `msw(50, 1, 3)`). O
+  registro tem a opção `aproximada=True`, que entrega o resultado numérico em decimal.
 - **Solve:** cada fórmula é isolada simbolicamente uma vez por incógnita (com cache) e só depois
   recebe os números. Resolver já com os números substituídos podia travar o SymPy. Se não houver
   forma fechada, usa `nsolve`.

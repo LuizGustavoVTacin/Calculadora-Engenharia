@@ -287,3 +287,55 @@ def test_round(expr, esperado):
 def test_round_erros():
     assert "números" in avaliar("round(x)").erro
     assert "inteiro" in avaliar("round(2, 1/2)").erro
+
+
+# ---------------------------------------------------------------- revisão
+
+
+@pytest.mark.parametrize(
+    "f, kh, ah, kv, av",
+    [  # Tabela 5 da Recomendação ITU-R P.838-3
+        (1, 0.0000259, 0.9691, 0.0000308, 0.8592),
+        (4, 0.0001071, 1.6009, 0.0002461, 1.2476),
+        (10, 0.01217, 1.2571, 0.01129, 1.2156),
+        (30, 0.2403, 0.9485, 0.2291, 0.9129),
+        (100, 1.3671, 0.6815, 1.3680, 0.6765),
+    ],
+)
+def test_chuva_p838_tabela(f, kh, ah, kv, av):
+    aprox(f"raink({f})", kh, rel=6e-4)
+    aprox(f"rainalpha({f})", ah, abs_=6e-5)
+    aprox(f"raink({f}, pi/2)", kv, rel=6e-4)
+    aprox(f"rainalpha({f}, pi/2)", av, abs_=1.1e-4)
+
+
+def test_chuva_p838():
+    # γ = k·R^α; polarização circular (τ = 45°) fica entre H e V
+    aprox("rainatt(50, 12)", num("raink(12)") * 50 ** num("rainalpha(12)"))
+    h, c, v = (num(f"rainatt(50, 30, {tau})", angulo="deg") for tau in (0, 45, 90))
+    assert v < c < h
+    meio = (num("raink(30)") + num("raink(30, pi/2)")) / 2
+    assert num("raink(30, 45)", angulo="deg") == pytest.approx(meio)
+    # elevação de 90°: a polarização deixa de importar
+    assert num("raink(30, 0, 90)", angulo="deg") == pytest.approx(
+        num("raink(30, 90, 90)", angulo="deg")
+    )
+    assert num("rainatt(0, 10)") == 0
+    assert avaliar("rainatt(R, 30)").ok  # R simbólico: k·R^α
+    assert "1 a 1000 GHz" in avaliar("raink(0.5)").erro
+    assert "negativa" in avaliar("rainatt(-1, 10)").erro
+    assert not avaliar("raink(f)").ok
+
+
+def test_formulas_empiricas_com_inteiros():
+    # só com inteiros a forma exata explodia (erro do Python em hata, minutos em msw)
+    aprox("hata(900, 30, 2, 1)", 125.128453101, rel=1e-10)
+    aprox("cost231(1800, 30, 2, 1)", 134.75654778, rel=1e-10)
+    aprox("msw(50, 1, 3)", 2.51379657818, rel=1e-10)
+    aprox("msz0(3, 1, 4)", num("msz0(3.0, 1, 4)"))
+    aprox("slw(50, 1, 2)", num("slw(50.0, 1, 2)"))
+    aprox("slz0(1, 3, 2)", num("slz0(1.0, 3, 2)"))
+    for e in ("hata(900, 30, 0, 1)", "hata(0, 30, 2, 1)", "cost231(1800, 0, 2, 1)",
+              "cost231(1800, 30, 2, 0)"):  # fmt: skip
+        assert "positivo" in avaliar(e).erro, e
+    assert "valores numéricos" in avaliar("msw(Z, 1, 3)").erro

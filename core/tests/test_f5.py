@@ -178,6 +178,12 @@ def test_apostrofo_fora_de_desolve():
 def test_edo_numerica():
     assert aprox(cas("odesolve(x*y, x, y, 0, 1, 1)"), sp.exp(sp.Rational(1, 2)), 1e-10)
     assert aprox(cas("odesolve(-y, x, y, 0, 1, 2)"), sp.exp(-2), 1e-10)
+    # para trás (x1 < x0) e mensagens
+    assert aprox(cas("odesolve(x*y, x, y, 0, 1, -1)"), sp.exp(sp.Rational(1, 2)), 1e-10)
+    assert aprox(cas("odesolve(-y, x, y, 2, 1, 0)"), sp.exp(2), 1e-9)
+    assert "numéricos" in erro("odesolve(x*y, x, y, a, 1, 1)")
+    assert "dimensões" in erro("identity(-1)")
+    assert "indefinido" in erro("gammain([[1, 1], [2, 1]], 1)")
 
 
 # ---------------------------------------------------------------- transformadas

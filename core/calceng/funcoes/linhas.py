@@ -93,6 +93,7 @@ def mseeff(w, h, er):
     "W/h ≥ 1: Z0 = 120π/(√εe·[W/h + 1,393 + 0,667·ln(W/h + 1,444)])",
     "msz0(0.391, 0.127, 2.2)",
     referencia="Pozar, Microwave Engineering, eq. de microfita (cap. 3)",
+    aproximada=True,
 )
 def msz0(w, h, er):
     w, h, er = _s(w), _s(h), _s(er)
@@ -118,6 +119,7 @@ def msz0(w, h, er):
     "senão 2/π·[B − 1 − ln(2B − 1) + (εr−1)/(2εr)·(ln(B − 1) + 0,39 − 0,61/εr)]",
     "msw(50, 0.127, 2.2)",
     referencia="Pozar, Microwave Engineering, eq. de microfita (cap. 3)",
+    aproximada=True,
 )
 def msw(z0, h, er):
     z0, h, er = _s(z0), _s(h), _s(er)
@@ -142,6 +144,7 @@ def msw(z0, h, er):
     "Z0 = 30π/√εr · b/(We + 0,441b), We/b = W/b − (0,35 − W/b)² se W/b < 0,35",
     "slz0(0.266, 0.32, 2.2)",
     referencia="Pozar, Microwave Engineering, eq. de stripline (cap. 3)",
+    aproximada=True,
 )
 def slz0(w, b, er):
     w, b, er = _s(w), _s(b), _s(er)
@@ -156,6 +159,7 @@ def slz0(w, b, er):
     "W/b = x se √εr·Z0 < 120; senão 0,85 − √(0,6 − x), x = 30π/(√εr·Z0) − 0,441",
     "slw(50, 0.32, 2.2)",
     referencia="Pozar, Microwave Engineering, eq. de stripline (cap. 3)",
+    aproximada=True,
 )
 def slw(z0, b, er):
     z0, b, er = _s(z0), _s(b), _s(er)

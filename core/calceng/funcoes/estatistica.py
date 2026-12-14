@@ -324,6 +324,8 @@ def kurtosis(lista, f=None):
 
 @estat("Escore z (padronização)", "z = (x − μ)/σ", "zscore(85, 70, 10)", por_elemento=True)
 def zscore(x, mu, sigma):
+    if _s(sigma) == 0:
+        raise ValueError("σ não pode ser zero")
     return (_s(x) - mu) / sigma
 
 
@@ -353,6 +355,16 @@ def _numerica(nome, fn, *args):
         return _float(fn(*valores))
 
 
+def _conferir(nome: str, *params) -> None:
+    """Valida os parâmetros de uma distribuição quando todos já têm valor numérico."""
+    params = [_s(p) for p in params]
+    if all(p.is_number for p in params):
+        from calceng.distribuicoes import validar
+
+        with mp.workdps(DPS):
+            validar(nome, [_mp(p, "parâmetro") for p in params])
+
+
 def _probabilidade(p):
     p = _s(p)
     if p.is_number and not (0 < p < 1):
@@ -368,6 +380,7 @@ def _probabilidade(p):
     por_elemento=True,
 )
 def normpdf(x, mu=0, sigma=1):
+    _conferir("normal", mu, sigma)
     return sp.exp(-((_s(x) - mu) ** 2) / (2 * sigma**2)) / (sigma * sp.sqrt(2 * sp.pi))
 
 
@@ -379,6 +392,7 @@ def normpdf(x, mu=0, sigma=1):
     por_elemento=True,
 )
 def normcdf(x, mu=0, sigma=1):
+    _conferir("normal", mu, sigma)
     return (1 + sp.erf((_s(x) - mu) / (sigma * sp.sqrt(2)))) / 2
 
 
@@ -390,6 +404,7 @@ def normcdf(x, mu=0, sigma=1):
     por_elemento=True,
 )
 def norminv(p, mu=0, sigma=1):
+    _conferir("normal", mu, sigma)
     return mu + sigma * sp.sqrt(2) * sp.erfinv(2 * _probabilidade(p) - 1)
 
 
@@ -420,6 +435,7 @@ def qinv(p):
 )
 def tpdf(x, nu):
     nu = _s(nu)
+    _conferir("t", nu)
     return (
         sp.gamma((nu + 1) / 2)
         / (sp.sqrt(nu * sp.pi) * sp.gamma(nu / 2))
@@ -444,6 +460,7 @@ def tcdf(t, nu):
     por_elemento=True,
 )
 def tinv(p, nu):
+    _conferir("t", nu)
     with mp.workdps(DPS):
         return _float(inversa(CONTINUAS["t"], _mp(p), _mp(nu)))
 
@@ -456,6 +473,7 @@ def tinv(p, nu):
 )
 def chi2pdf(x, k):
     x, k = _s(x), _s(k)
+    _conferir("chi2", k)
     if x.is_number and x <= 0:
         return sp.Integer(0)
     return x ** (k / 2 - 1) * sp.exp(-x / 2) / (2 ** (k / 2) * sp.gamma(k / 2))
@@ -473,6 +491,7 @@ def chi2cdf(x, k):
 
 @dist("Inversa da qui-quadrado", "bissecção sobre chi2cdf", "chi2inv(0.95, 1)", por_elemento=True)
 def chi2inv(p, k):
+    _conferir("chi2", k)
     with mp.workdps(DPS):
         return _float(inversa(CONTINUAS["chi2"], _mp(p), _mp(k)))
 
@@ -494,6 +513,7 @@ def fcdf(x, d1, d2):
 
 @dist("Inversa da F de Snedecor", "bissecção sobre fcdf", "finv(0.95, 5, 10)", por_elemento=True)
 def finv(p, d1, d2):
+    _conferir("f", d1, d2)
     with mp.workdps(DPS):
         return _float(inversa(CONTINUAS["f"], _mp(p), _mp(d1), _mp(d2)))
 
@@ -506,7 +526,8 @@ def finv(p, d1, d2):
 )
 def binompdf(k, n, p):
     k, n = _s(k), _s(n)
-    if k.is_number and (not k.is_integer or k < 0 or k > n):
+    _conferir("binomial", n, p)
+    if k.is_number and (not k.is_integer or k < 0 or (n.is_number and k > n)):
         return sp.Integer(0)
     return sp.binomial(n, k) * p**k * (1 - p) ** (n - k)
 
@@ -519,6 +540,7 @@ def binompdf(k, n, p):
 )
 def binomcdf(k, n, p):
     k, n, p = _s(k), _s(n), _s(p)
+    _conferir("binomial", n, p)
     if all(v.is_number for v in (k, n, p)) and n <= 2000:
         kmax = min(int(sp.floor(k)), int(n))
         return (
@@ -532,6 +554,7 @@ def binomcdf(k, n, p):
 @dist("Probabilidade de Poisson P(X = k)", "λ^k·e^(−λ)/k!", "poisspdf(2, 3)", por_elemento=True)
 def poisspdf(k, lam):
     k = _s(k)
+    _conferir("poisson", lam)
     if k.is_number and (not k.is_integer or k < 0):
         return sp.Integer(0)
     return lam**k * sp.exp(-lam) / sp.factorial(k)
@@ -542,6 +565,7 @@ def poisspdf(k, lam):
 )
 def poisscdf(k, lam):
     k = _s(k)
+    _conferir("poisson", lam)
     if k.is_number and k <= 2000:
         kmax = int(sp.floor(k))
         if kmax < 0:
@@ -560,6 +584,7 @@ def poisscdf(k, lam):
 )
 def geompdf(k, p):
     k = _s(k)
+    _conferir("geometrica", p)
     if k.is_number and (not k.is_integer or k < 1):
         return sp.Integer(0)
     return (1 - p) ** (k - 1) * p
@@ -568,6 +593,7 @@ def geompdf(k, p):
 @dist("Geométrica acumulada P(X ≤ k)", "1 − (1 − p)^k", "geomcdf(3, 0.2)", por_elemento=True)
 def geomcdf(k, p):
     k = _s(k)
+    _conferir("geometrica", p)
     if k.is_number and k < 1:
         return sp.Integer(0)
     return 1 - (1 - p) ** (sp.floor(k) if k.is_number else k)
@@ -576,6 +602,7 @@ def geomcdf(k, p):
 @dist("Densidade exponencial", "f(x) = λ·e^(−λx), x ≥ 0", "exppdf(1, 2)", por_elemento=True)
 def exppdf(x, lam):
     x = _s(x)
+    _conferir("exponencial", lam)
     if x.is_number and x < 0:
         return sp.Integer(0)
     return lam * sp.exp(-lam * x)
@@ -584,6 +611,7 @@ def exppdf(x, lam):
 @dist("Exponencial acumulada P(X ≤ x)", "1 − e^(−λx)", "expcdf(1, 2)", por_elemento=True)
 def expcdf(x, lam):
     x = _s(x)
+    _conferir("exponencial", lam)
     if x.is_number and x <= 0:
         return sp.Integer(0)
     return 1 - sp.exp(-lam * x)
@@ -591,6 +619,7 @@ def expcdf(x, lam):
 
 @dist("Inversa da exponencial", "x = −ln(1 − p)/λ", "expinv(0.5, 2)", por_elemento=True)
 def expinv(p, lam):
+    _conferir("exponencial", lam)
     return -sp.log(1 - _probabilidade(p)) / lam
 
 
@@ -602,6 +631,7 @@ def expinv(p, lam):
 )
 def rayleighpdf(r, sigma):
     r = _s(r)
+    _conferir("rayleigh", sigma)
     if r.is_number and r < 0:
         return sp.Integer(0)
     return r / sigma**2 * sp.exp(-(r**2) / (2 * sigma**2))
@@ -610,6 +640,7 @@ def rayleighpdf(r, sigma):
 @dist("Rayleigh acumulada P(R ≤ r)", "1 − e^(−r²/(2σ²))", "rayleighcdf(1, 1)", por_elemento=True)
 def rayleighcdf(r, sigma):
     r = _s(r)
+    _conferir("rayleigh", sigma)
     if r.is_number and r <= 0:
         return sp.Integer(0)
     return 1 - sp.exp(-(r**2) / (2 * sigma**2))
@@ -623,6 +654,7 @@ def rayleighcdf(r, sigma):
 )
 def ricepdf(r, nu, sigma):
     r = _s(r)
+    _conferir("rice", nu, sigma)
     if r.is_number and r < 0:
         return sp.Integer(0)
     return (

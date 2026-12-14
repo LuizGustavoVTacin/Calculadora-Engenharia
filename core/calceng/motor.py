@@ -412,6 +412,12 @@ def _mensagem_erro(exc: Exception) -> str:
     if isinstance(exc, TypeError) and "can't multiply sequence" in str(exc):
         # foo(1, 2) com foo desconhecido vira foo·(1, 2): símbolo vezes tupla
         return "função desconhecida: confira o nome no catálogo"
+    if isinstance(exc, TypeError) and "cannot determine truth value" in str(exc):
+        return "esta função precisa de valores numéricos (há variável sem valor)"
+    if isinstance(exc, TypeError) and "Invalid NaN comparison" in str(exc):
+        return "resultado indefinido (0/0 ou divisão por zero no meio da conta)"
     if isinstance(exc, TypeError) and "argument" in str(exc):
         return f"número de argumentos errado: {exc}"
+    if "Both dimensions must be positive" in str(exc):
+        return "as dimensões da matriz devem ser inteiros positivos"
     return str(exc) or type(exc).__name__

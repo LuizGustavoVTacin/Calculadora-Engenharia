@@ -88,9 +88,15 @@ def odesolve(f, x, y, x0, y0, x1):
     if f.free_symbols - {x, y}:
         raise ValueError(f"f só pode depender de {x} e {y}")
     g = sp.lambdify((x, y), f, modules="mpmath")
+    valores = [_s(v) for v in (x0, y0, x1)]
+    if not all(v.is_number and v.is_real for v in valores):
+        raise ValueError("x0, y0 e x1 precisam de valores numéricos reais")
     with mpmath.workdps(20):
-        sol = mpmath.odefun(lambda t, v: g(t, v), sp.N(x0, 20), sp.N(y0, 20))
-        return sp.Float(sol(sp.N(x1, 20)), 15)
+        a, ya, b = (mpmath.mpf(sp.N(v, 20)) for v in valores)
+        if b >= a:
+            return sp.Float(mpmath.odefun(lambda t, v: g(t, v), a, ya)(b), 15)
+        # o odefun só anda para a frente: para x1 < x0, troca-se x por −x
+        return sp.Float(mpmath.odefun(lambda t, v: -g(-t, v), -a, ya)(-b), 15)
 
 
 # ---------------------------------------------------------------- transformadas

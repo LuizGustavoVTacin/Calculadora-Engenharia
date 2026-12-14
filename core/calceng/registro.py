@@ -54,11 +54,16 @@ def funcao(
     por_elemento: bool = False,
     angulos: tuple[int, ...] = (),
     retorna_angulo: bool | tuple[int, ...] = False,
+    aproximada: bool = False,
 ):
     """Registra uma função para uso nas expressões da calculadora.
 
     Com `por_elemento=True`, chamar a função com listas aplica-a a cada elemento:
     w2dbm({1, 2, 10}) → {30, 33.01…, 40}.
+
+    Com `aproximada=True`, um resultado numérico sai em decimal. É para fórmulas empíricas
+    de coeficientes decimais (Hata, microfita): a forma exata delas é uma expressão enorme,
+    que o SymPy leva minutos para simplificar ou nem consegue escrever.
 
     A função recebe e devolve ângulos em radianos. `angulos` (posições dos argumentos)
     e `retorna_angulo` dizem ao motor o que converter quando a calculadora está em graus.
@@ -68,13 +73,21 @@ def funcao(
         chave = nome or fn.__name__
         if chave in REGISTRO:
             raise ValueError(f"função já registrada: {chave}")
-        chamada = fn
+        chamada = base = fn
+        if aproximada:
+
+            @functools.wraps(fn)
+            def base(*args, **kwargs):
+                r = fn(*args, **kwargs)
+                return r.evalf(30) if getattr(r, "is_number", False) else r
+
+            chamada = base
         if por_elemento:
             from calceng.lista import aplicar
 
             @functools.wraps(fn)
             def chamada(*args, **kwargs):
-                return aplicar(lambda *a: fn(*a, **kwargs), *args)
+                return aplicar(lambda *a: base(*a, **kwargs), *args)
 
         REGISTRO[chave] = InfoFuncao(
             chave,
