@@ -70,14 +70,35 @@ def apagar_variavel(nome: str) -> bool:
 
 
 def exportar_sessao_json() -> str:
-    return _json({"versao": 1, "definicoes": SESSAO.exportar()})
+    return _json(
+        {"versao": 1, "definicoes": SESSAO.exportar(), "programas": SESSAO.exportar_programas()}
+    )
 
 
 def importar_sessao_json(dados_json: str) -> str:
     """Substitui a sessão pela salva. Devolve a lista de erros (vazia se tudo deu certo)."""
+    from calceng.programas import executar
+
     dados = json.loads(dados_json)
     SESSAO.limpar()
-    return _json(restaurar(SESSAO, list(dados.get("definicoes", []))))
+    SESSAO.programas.clear()
+    programas = [
+        (str(p.get("nome", "")), str(p.get("codigo", ""))) for p in dados.get("programas", [])
+    ]
+
+    def rodar(nome: str, codigo: str) -> str:
+        try:
+            r = executar(nome, codigo, SESSAO)
+            return "" if r["ok"] else f"programa {nome}: {r['erro']}"
+        except Exception as exc:
+            return f"programa {nome}: {exc}"
+
+    # programas primeiro (as definições podem usar as funções deles); os que falharem,
+    # talvez por usar uma variável, rodam de novo depois das definições
+    falhas = [(n, c) for n, c in programas if rodar(n, c)]
+    erros = restaurar(SESSAO, list(dados.get("definicoes", [])))
+    erros += [e for n, c in falhas if (e := rodar(n, c))]
+    return _json(erros)
 
 
 def limpar_sessao() -> None:
@@ -193,3 +214,40 @@ def taxas_json(pedido_json: str) -> str:
     from calceng.financas import taxas
 
     return _protegido(lambda: taxas(json.loads(pedido_json), SESSAO))
+
+
+# ---------------------------------------------------------------- programas e planilha (F8)
+
+
+def programa_executar_json(nome: str, codigo: str, opcoes_json: str = "{}") -> str:
+    from calceng.programas import executar
+
+    return _protegido(
+        lambda: executar(nome, codigo, SESSAO, Opcoes.de_dict(json.loads(opcoes_json)))
+    )
+
+
+def programa_apagar_json(nome: str) -> str:
+    from calceng.programas import apagar
+
+    return _protegido(lambda: {"apagado": apagar(nome, SESSAO)})
+
+
+def programas_json() -> str:
+    from calceng.programas import EXEMPLOS, listar
+
+    return _protegido(lambda: {"programas": listar(SESSAO), "exemplos": EXEMPLOS})
+
+
+def planilha_json(pedido_json: str, opcoes_json: str = "{}") -> str:
+    from calceng.planilha import calcular
+
+    return _protegido(
+        lambda: calcular(json.loads(pedido_json), Opcoes.de_dict(json.loads(opcoes_json)), SESSAO)
+    )
+
+
+def planilha_importar_json(expressao: str, opcoes_json: str = "{}") -> str:
+    from calceng.planilha import importar
+
+    return _protegido(lambda: importar(expressao, Opcoes.de_dict(json.loads(opcoes_json)), SESSAO))

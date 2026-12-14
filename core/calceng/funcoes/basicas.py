@@ -11,6 +11,8 @@ import sympy as sp
 from calceng.lista import Lista
 from calceng.registro import funcao
 
+sum_py = sum  # o sum do Python, antes de a calculadora definir o seu
+
 
 def normalizar(valor):
     """Converte resultados Python (list, dict, bool…) em objetos da calculadora."""
@@ -68,6 +70,8 @@ def integrate(f, x=None, a=None, b=None):
 def sum(f, k=None, a=None, b=None):  # noqa: A001  (nome da calculadora)
     if isinstance(f, Lista) and k is None:
         return sp.Add(*f.args)
+    if isinstance(f, sp.MatrixBase) and k is None:
+        return sp.Add(*f)  # todos os elementos (ex.: intervalo A1:C3 da planilha)
     if k is None or a is None or b is None:
         raise ValueError("use sum(f, k, a, b) ou sum({…})")
     return sp.summation(f, (k, a, b))
@@ -82,6 +86,8 @@ def sum(f, k=None, a=None, b=None):  # noqa: A001  (nome da calculadora)
 def product(f, k=None, a=None, b=None):
     if isinstance(f, Lista) and k is None:
         return sp.Mul(*f.args)
+    if isinstance(f, sp.MatrixBase) and k is None:
+        return sp.Mul(*f)
     if k is None or a is None or b is None:
         raise ValueError("use product(f, k, a, b) ou product({…})")
     return sp.product(f, (k, a, b))
@@ -104,7 +110,51 @@ def solve(eq, *variaveis):
     return normalizar(sp.solve(eqs, *vs))
 
 
+# ---------------------------------------------------------------- Lógica
+
+
+@funcao(
+    "Lógica",
+    "Se a condição for verdadeira, a; senão, b. Com condição simbólica, devolve a função "
+    "por partes",
+    sintaxe="ifte(condição, a, b)",
+    exemplo="ifte(3 > 2, 10, 20)",
+)
+def ifte(condicao, a, b):
+    c = sp.sympify(condicao)
+    if c is sp.true:
+        return a
+    if c is sp.false:
+        return b
+    if c.is_number:  # número: 0 é falso, o resto verdadeiro (como nas planilhas)
+        return b if c == 0 else a
+    return sp.Piecewise((a, c), (b, True))
+
+
 # ---------------------------------------------------------------- Listas
+
+
+@funcao(
+    "Listas",
+    "Quantos elementos da lista (ou matriz) são números; com condição em x, quantos a satisfazem",
+    sintaxe="count(lista, [condição em x])",
+    exemplo="count({1, 5, 8, 12}, x > 4)",
+)
+def count(lista, condicao=None):
+    if isinstance(lista, sp.MatrixBase):
+        itens = list(lista)
+    else:
+        itens = list(_exigir_lista(lista, "count").args)
+    if condicao is None:
+        return sp.Integer(sum_py(1 for v in itens if getattr(v, "is_number", False)))
+    x = sp.Symbol("x")
+    total = 0
+    for v in itens:
+        r = sp.sympify(condicao).subs(x, v)
+        if r not in (sp.true, sp.false):
+            raise ValueError("a condição precisa usar só x e dar verdadeiro ou falso")
+        total += r is sp.true
+    return sp.Integer(total)
 
 
 @funcao("Listas", "Quantidade de elementos de uma lista", exemplo="size({4, 5, 6})")

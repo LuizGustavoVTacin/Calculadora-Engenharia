@@ -35,7 +35,7 @@
 | **F5** | Matrizes, polinômios e frações parciais, teoria dos números, EDOs, transformadas, cálculo vetorial, triângulos | **Concluída** |
 | **F6** | Estatística e inferência | **Concluída** |
 | **F7** | Finanças (TVM, VPL/TIR, Price/SAC, taxas) | **Concluída** |
-| **F8** | Planilha, geometria dinâmica, editor de programas Python | |
+| **F8** | Planilha, geometria dinâmica, editor de programas Python | **Concluída** |
 | **F9** | Layout mobile, APK (Capacitor), instalador Windows (Tauri) | |
 
 ## Detalhes por área
@@ -153,6 +153,20 @@ constantes, catálogo de comandos.
   pago −); conversões de período em ano comercial de 360 dias. Conferido com o financiamento
   200 000 / 360 meses / 9 % (PMT = 1 609,25), 12 % a.a. nominal = 12,6825 % efetiva e identidades
   (VPL na TIR = 0, ida e volta das cinco variáveis do TVM, soma das depreciações).
+- **Planilha (F8):** o núcleo recebe só o texto das células, monta o grafo de dependências,
+  calcula em ordem topológica (ciclos marcados) e avalia cada fórmula como `A1 := …` numa cópia
+  da sessão; por isso as fórmulas veem variáveis, funções e programas, e respeitam CAS/Home e
+  graus/radianos, sem criar variáveis na calculadora. O ajuste de referências relativas ao
+  copiar/preencher é feito na interface.
+- **Geometria dinâmica (F8):** só na interface (SVG), em ponto flutuante, para o arraste ser
+  instantâneo; cada objeto guarda as referências aos pais e tudo é recalculado em ordem a cada
+  movimento. Interseções fora do trecho de segmentos/semirretas ficam indefinidas (e voltam quando
+  existirem). A exportação para a calculadora usa 12 algarismos.
+- **Programas (F8):** Python completo, rodando no Pyodide do próprio usuário (não há servidor);
+  as funções públicas são embrulhadas para converter o retorno (números, listas, arrays NumPy,
+  objetos SymPy) e entram no namespace do motor abaixo das variáveis do usuário. Nomes de comandos
+  da calculadora não podem ser sobrescritos. A sessão salva guarda o código; ao restaurar, os
+  programas rodam antes das definições (e os que falharem rodam de novo depois delas).
 - **Guia circular:** o mpmath conta x = 0 como primeiro zero de J0′; o TE01 usa p′01 = 3,8317.
 - **Carta de Smith:** traço `scattersmith` do Plotly (impedância normalizada). Círculos no plano Γ
   são enviados como z = (1 + Γ)/(1 − Γ), sem os pontos com |Γ| > 1.

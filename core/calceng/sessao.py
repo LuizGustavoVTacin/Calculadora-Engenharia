@@ -25,6 +25,7 @@ class Sessao:
     def __init__(self) -> None:
         self.definicoes: dict[str, Definicao] = {}
         self.ans: sp.Basic | None = None
+        self.programas: dict = {}  # nome → calceng.programas.Programa
 
     def definir(self, d: Definicao) -> None:
         self.definicoes.pop(d.nome, None)  # redefinir move para o fim (ordem de restauração)
@@ -37,8 +38,15 @@ class Sessao:
         self.definicoes.clear()
         self.ans = None
 
+    def funcoes_programas(self) -> dict:
+        """Funções públicas definidas pelos programas do usuário."""
+        return {n: f for p in self.programas.values() for n, f in p.funcoes.items()}
+
     def valores(self) -> dict[str, sp.Basic]:
         return {nome: d.valor for nome, d in self.definicoes.items()}
 
     def exportar(self) -> list[dict]:
         return [{"fonte": d.fonte, "opcoes": d.opcoes} for d in self.definicoes.values()]
+
+    def exportar_programas(self) -> list[dict]:
+        return [{"nome": p.nome, "codigo": p.codigo} for p in self.programas.values()]

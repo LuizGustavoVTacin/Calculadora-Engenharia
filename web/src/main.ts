@@ -11,6 +11,9 @@ import { abrirGrafico } from "./grafico";
 import { Motor } from "./motor";
 import { abrirEstatistica } from "./estatistica";
 import { abrirFinancas } from "./financas";
+import { abrirGeometria } from "./geometria";
+import { abrirPlanilha } from "./planilha";
+import { abrirProgramas } from "./programas";
 import { abrirRedes } from "./redes";
 import { abrirCatalogo, abrirConfiguracoes, abrirVariaveis } from "./paineis";
 import { PilhaRPN } from "./rpn";
@@ -469,6 +472,26 @@ $("abrir-estatistica").addEventListener("click", () => {
 $("abrir-financas").addEventListener("click", () => {
   if (!pronto) return;
   abrirFinancas({ motor });
+});
+
+$("abrir-planilha").addEventListener("click", () => {
+  if (!pronto) return;
+  abrirPlanilha({ motor, opcoes: () => estado.opcoes(), aoExportar: persistirSessao });
+});
+
+$("abrir-geometria").addEventListener("click", () => {
+  if (!pronto) return;
+  abrirGeometria({ motor, opcoes: () => estado.opcoes(), aoGuardar: persistirSessao });
+});
+
+$("abrir-programas").addEventListener("click", () => {
+  if (!pronto) return;
+  abrirProgramas({
+    motor,
+    opcoes: () => estado.opcoes(),
+    inserir: (texto) => editor.inserir({ texto }),
+    aoExecutar: persistirSessao,
+  });
 });
 
 $("abrir-variaveis").addEventListener("click", async () => {

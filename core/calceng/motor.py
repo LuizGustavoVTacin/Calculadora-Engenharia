@@ -238,6 +238,7 @@ def _namespace(opcoes: Opcoes, sessao: Sessao, ocultar: tuple[str, ...] = ()) ->
         )
     for nome, (valor, *_) in CONSTANTES.items():
         ns[nome] = valor
+    ns.update(sessao.funcoes_programas())
     ns.update(sessao.valores())
     if sessao.ans is not None:
         ns["Ans"] = sessao.ans

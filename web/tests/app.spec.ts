@@ -495,3 +495,105 @@ test("Finanças: TVM, amortização, fluxo de caixa e taxas", async ({ page }) =
   await expect(dlg.locator(".grafico-status")).toHaveClass(/erro/);
   expect(externas).toEqual([]);
 });
+
+test("Planilha: fórmulas, erros e exportar para a calculadora", async ({ page }) => {
+  const externas = await abrir(page);
+  await page.locator("#abrir-planilha").click();
+  const dlg = page.locator("#painel-planilha");
+  const celula = (r: string) => dlg.locator(`td[data-ref="${r}"]`);
+  // exemplo inicial: potência P = R·I² e total
+  await expect(celula("C2")).toHaveText("25");
+  await expect(celula("C6")).toHaveText("43.45");
+  // digitar: número, fórmula com referência e erro
+  await celula("E1").click();
+  await page.keyboard.type("5");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("=E1^2/3");
+  await page.keyboard.press("Enter");
+  await expect(celula("E2")).toHaveText("25/3");
+  await dlg.locator("button[name=exibir]").click();
+  await expect(celula("E2")).toHaveText("8.33333333333");
+  await page.keyboard.type("=E1+");
+  await page.keyboard.press("Enter");
+  await expect(celula("E3")).toHaveText("#ERRO");
+  // Ctrl+D preenche para baixo ajustando a referência relativa (E1 → E2)
+  await celula("G1").click();
+  await page.keyboard.type("=E1*10");
+  await page.keyboard.press("Enter");
+  await celula("G1").click();
+  await celula("G2").click({ modifiers: ["Shift"] });
+  await page.keyboard.press("Control+d");
+  await expect(celula("G2")).toHaveText("83.3333333333");
+  await celula("G2").click();
+  await expect(dlg.locator("input[name=formula]")).toHaveValue("=E2*10");
+  // exportar intervalo
+  await dlg.locator("input[name=intervalo]").fill("A2:A4");
+  await dlg.locator("input[name=variavel]").fill("R1");
+  await dlg.getByRole("button", { name: "→ Variável" }).click();
+  await expect(dlg.locator(".grafico-status")).toContainText("R1 := {100, 220, 470}");
+  await dlg.locator(".fechar").click();
+  const item = await calcular(page, "sum(R1)");
+  await expect(item).toContainText("790");
+  expect(externas).toEqual([]);
+});
+
+test("Geometria: pontos, segmento, arrastar e guardar na calculadora", async ({ page }) => {
+  const externas = await abrir(page);
+  await page.locator("#abrir-geometria").click();
+  const dlg = page.locator("#painel-geometria");
+  await dlg.getByRole("button", { name: "Limpar" }).click();
+  const svg = dlg.locator("svg.geo-svg");
+  const caixa = (await svg.boundingBox())!;
+  const cx = caixa.x + caixa.width / 2, cy = caixa.y + caixa.height / 2; // prettier-ignore
+  await dlg.locator('[data-ferramenta="ponto"]').click();
+  await page.mouse.click(cx - 100, cy); // (−2, 0)
+  await page.mouse.click(cx + 100, cy - 100); // (2, 2)
+  await dlg.locator('[data-ferramenta="segmento"]').click();
+  await page.mouse.click(cx - 100, cy);
+  await page.mouse.click(cx + 100, cy - 100);
+  const lista = dlg.locator(".geo-lista");
+  await expect(lista).toContainText("A = (−2, 0)");
+  await expect(lista).toContainText("a = 4.4721 (segmento AB)");
+  // arrastar B para (2, 0)
+  await dlg.locator('[data-ferramenta="mover"]').click();
+  await page.mouse.move(cx + 100, cy - 100);
+  await page.mouse.down();
+  await page.mouse.move(cx + 100, cy - 50, { steps: 4 });
+  await page.mouse.move(cx + 100, cy, { steps: 4 });
+  await page.mouse.up();
+  await expect(lista).toContainText("a = 4 (segmento AB)");
+  // mediatriz de AB: x = 0
+  await dlg.locator('[data-ferramenta="mediatriz"]').click();
+  await page.mouse.click(cx - 100, cy);
+  await page.mouse.click(cx + 100, cy);
+  await expect(lista).toContainText("b: x = 0");
+  await lista.locator("li").first().locator("button").click();
+  await expect(dlg.locator(".geo-dica")).toContainText("A := [[-2], [0]]");
+  expect(externas).toEqual([]);
+});
+
+test("Programas: função Python vira função da calculadora e sobrevive à recarga", async ({ page }) => {
+  const externas = await abrir(page);
+  await page.locator("#abrir-programas").click();
+  const dlg = page.locator("#painel-programas");
+  await dlg.locator("input[name=nome]").fill("teste");
+  await dlg.locator("textarea[name=codigo]").fill("def dobro(x):\n    return 2*x\n\nprint(dobro(21))\n");
+  await dlg.locator("button[name=executar]").click();
+  await expect(dlg.locator(".prog-print")).toHaveText("42\n");
+  await expect(dlg.locator(".prog-lista")).toContainText("teste");
+  // erro aponta a linha
+  await dlg.locator("textarea[name=codigo]").fill("def dobro(x):\n    return 2*x\n\nprint(1/0)\n");
+  await dlg.locator("button[name=executar]").click();
+  await expect(dlg.locator(".prog-erro")).toHaveText("linha 4: ZeroDivisionError: division by zero");
+  await dlg.locator("textarea[name=codigo]").fill("def dobro(x):\n    return 2*x\n");
+  await dlg.locator("button[name=executar]").click();
+  await dlg.getByRole("button", { name: "dobro(x)" }).click();
+  await expect(page.locator("#expressao")).toHaveValue("dobro(");
+  let item = await calcular(page, "dobro(4)");
+  await expect(item).toContainText("8");
+  await page.reload();
+  await expect(page.locator("#abrir-programas")).toBeEnabled({ timeout: 90_000 });
+  item = await calcular(page, "dobro(x+1)");
+  await expect(item).toContainText("2x+2");
+  expect(externas).toEqual([]);
+});

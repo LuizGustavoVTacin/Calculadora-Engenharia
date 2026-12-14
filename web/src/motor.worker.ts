@@ -28,6 +28,11 @@ const PERMITIDAS: ReadonlySet<FuncaoApi> = new Set<FuncaoApi>([
   "amortizacao_json",
   "fluxo_caixa_json",
   "taxas_json",
+  "programa_executar_json",
+  "programa_apagar_json",
+  "programas_json",
+  "planilha_json",
+  "planilha_importar_json",
 ]);
 
 let api: Record<FuncaoApi, (...args: string[]) => unknown> | undefined;

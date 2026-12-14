@@ -310,6 +310,40 @@ export type RespostaTaxas =
     }
   | Falha;
 
+// ------------------------------------------------------------------ planilha e programas (F8)
+
+export interface CelulaCalculada {
+  tipo: "numero" | "formula" | "texto";
+  exato?: string;
+  aproximado?: string;
+  texto?: string;
+  erro?: string;
+}
+
+export type RespostaPlanilha =
+  | { ok: true; celulas: Record<string, CelulaCalculada>; exportado?: string }
+  | Falha;
+
+export type RespostaImportar = { ok: true; grade: string[][] } | Falha;
+
+export interface FuncaoPrograma {
+  nome: string;
+  assinatura: string;
+  doc: string;
+}
+
+export type RespostaPrograma =
+  | { ok: true; saida: string; avisos: string[]; funcoes: FuncaoPrograma[] }
+  | { ok: false; erro: string; saida?: string; funcoes?: FuncaoPrograma[] };
+
+export type RespostaProgramas =
+  | {
+      ok: true;
+      programas: { nome: string; codigo: string; funcoes: FuncaoPrograma[] }[];
+      exemplos: Record<string, string>;
+    }
+  | Falha;
+
 /** Funções de `calceng.api` que a interface pode chamar. */
 export type FuncaoApi =
   | "avaliar_json"
@@ -334,7 +368,12 @@ export type FuncaoApi =
   | "tvm_json"
   | "amortizacao_json"
   | "fluxo_caixa_json"
-  | "taxas_json";
+  | "taxas_json"
+  | "programa_executar_json"
+  | "programa_apagar_json"
+  | "programas_json"
+  | "planilha_json"
+  | "planilha_importar_json";
 
 export type Pedido =
   | { id: number; tipo: "iniciar"; base: string }

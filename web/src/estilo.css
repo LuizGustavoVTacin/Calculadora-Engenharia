@@ -1283,3 +1283,474 @@ math-field::part(virtual-keyboard-toggle) {
   background: color-mix(in srgb, var(--destaque) 12%, transparent);
 }
 
+
+/* ------------------------------------------------------------------ F8: diálogos simples */
+
+.dialogo-corpo {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.painel-planilha button,
+.painel-geometria button,
+.painel-programas button {
+  font: inherit;
+  font-size: 0.85rem;
+  border: 1px solid var(--borda);
+  background: var(--painel);
+  color: var(--texto);
+  border-radius: 6px;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+
+.painel-planilha header button.fechar,
+.painel-geometria header button.fechar,
+.painel-programas header button.fechar {
+  border: none;
+  font-size: 1.4rem;
+  padding: 0 6px;
+}
+
+.painel-planilha input,
+.painel-geometria input[type="text"],
+.painel-programas input,
+.painel-programas select {
+  font: 0.9rem var(--mono);
+  padding: 5px 8px;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  background: var(--painel);
+  color: var(--texto);
+}
+
+.painel-programas button.primario {
+  background: var(--destaque);
+  color: var(--destaque-texto);
+  border-color: var(--destaque);
+  font-weight: 600;
+}
+
+/* ---- planilha */
+
+.pl-ferramentas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.pl-grupo {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.pl-barra {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--borda);
+}
+
+.pl-ref {
+  min-width: 5.5em;
+  font: 600 0.9rem var(--mono);
+  text-align: center;
+  color: var(--suave);
+}
+
+.painel-planilha .pl-formula {
+  flex: 1;
+  font-size: 0.95rem;
+}
+
+.pl-rolagem {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  outline: none;
+}
+
+.pl-grade {
+  border-collapse: separate;
+  border-spacing: 0;
+  font: 0.85rem var(--mono);
+  user-select: none;
+}
+
+.pl-grade th {
+  position: sticky;
+  background: var(--fundo);
+  color: var(--suave);
+  font-weight: 500;
+  border-right: 1px solid var(--borda);
+  border-bottom: 1px solid var(--borda);
+  padding: 2px 6px;
+  z-index: 1;
+}
+
+.pl-grade thead th {
+  top: 0;
+  z-index: 2;
+}
+
+.pl-grade tbody th {
+  left: 0;
+  text-align: right;
+  min-width: 2.5em;
+}
+
+.pl-grade thead th:first-child {
+  left: 0;
+  z-index: 3;
+}
+
+.pl-grade td {
+  min-width: 96px;
+  max-width: 160px;
+  height: 22px;
+  padding: 1px 6px;
+  border-right: 1px solid var(--borda);
+  border-bottom: 1px solid var(--borda);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: cell;
+}
+
+.pl-grade td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.pl-grade td.formula {
+  color: var(--texto);
+}
+
+.pl-grade td.txt {
+  font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+}
+
+.pl-grade td.erro {
+  color: var(--erro);
+  font-weight: 600;
+}
+
+.pl-grade td.sel {
+  background: color-mix(in srgb, var(--destaque) 12%, transparent);
+}
+
+.pl-grade td.cursor {
+  outline: 2px solid var(--destaque);
+  outline-offset: -2px;
+}
+
+.painel-planilha .grafico-status {
+  border-top: 1px solid var(--borda);
+  min-height: 1.6em;
+}
+
+/* ---- geometria */
+
+.geo-ferramentas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--borda);
+}
+
+.painel-geometria .geo-ferramentas button[aria-pressed="true"] {
+  background: var(--destaque);
+  color: var(--destaque-texto);
+  border-color: var(--destaque);
+}
+
+.geo-opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  font-size: 0.85rem;
+}
+
+.geo-area {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr minmax(240px, 320px);
+}
+
+.geo-centro {
+  position: relative;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.geo-svg {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  touch-action: none;
+  background: var(--painel);
+}
+
+.geo-escala {
+  font: 10px var(--mono);
+  fill: var(--suave);
+  pointer-events: none;
+}
+
+.geo-rotulo {
+  font: 600 13px system-ui, "Segoe UI", Roboto, sans-serif;
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: var(--painel);
+  stroke-width: 3px;
+}
+
+.geo-medida {
+  font: 12px var(--mono);
+  fill: var(--texto);
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: var(--painel);
+  stroke-width: 3px;
+}
+
+.geo-dica {
+  border-top: 1px solid var(--borda);
+  min-height: 1.6em;
+}
+
+.geo-algebra {
+  border-left: 1px solid var(--borda);
+  overflow-y: auto;
+  padding: 10px 12px;
+}
+
+.geo-algebra h3 {
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+}
+
+.geo-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.geo-lista li {
+  display: grid;
+  grid-template-columns: 10px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  font: 0.82rem var(--mono);
+}
+
+.geo-lista li.indefinido {
+  color: var(--suave);
+  font-style: italic;
+}
+
+.geo-lista li.geo-vazio {
+  display: block;
+  font-family: inherit;
+  color: var(--suave);
+}
+
+.geo-marca {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.painel-geometria .geo-guardar {
+  padding: 1px 7px;
+}
+
+/* ---- programas */
+
+.painel-programas .dialogo-corpo {
+  flex-direction: row;
+}
+
+.prog-lateral {
+  width: 240px;
+  flex: none;
+  overflow-y: auto;
+  padding: 12px;
+  border-right: 1px solid var(--borda);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.prog-lateral h3 {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.prog-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.prog-lista li {
+  display: grid;
+  gap: 2px;
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+
+.prog-lista li.atual {
+  background: color-mix(in srgb, var(--destaque) 12%, transparent);
+}
+
+.prog-lista small {
+  color: var(--suave);
+  font: 0.75rem var(--mono);
+}
+
+.painel-programas .prog-abrir {
+  border: none;
+  background: none;
+  text-align: left;
+  padding: 0;
+  font: 600 0.9rem var(--mono);
+  color: var(--destaque);
+}
+
+.prog-vazio {
+  color: var(--suave);
+  font-size: 0.85rem;
+}
+
+.prog-ajuda {
+  font-size: 0.82rem;
+  color: var(--suave);
+}
+
+.prog-ajuda p {
+  margin: 6px 0;
+}
+
+.prog-principal {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px;
+  gap: 8px;
+}
+
+.prog-topo {
+  display: flex;
+  gap: 8px;
+}
+
+.painel-programas .prog-nome {
+  flex: 1;
+}
+
+.prog-editor {
+  flex: 3;
+  min-height: 160px;
+  display: flex;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--painel);
+}
+
+.prog-numeros,
+.prog-codigo {
+  font: 0.9rem/1.45 var(--mono);
+  margin: 0;
+  padding: 8px;
+}
+
+.prog-numeros {
+  text-align: right;
+  color: var(--suave);
+  background: var(--fundo);
+  border-right: 1px solid var(--borda);
+  overflow: hidden;
+  user-select: none;
+  min-width: 3em;
+}
+
+.prog-codigo {
+  flex: 1;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--texto);
+  tab-size: 4;
+  white-space: pre;
+  overflow: auto;
+}
+
+.prog-saida {
+  flex: 2;
+  min-height: 80px;
+  overflow-y: auto;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 0.85rem;
+}
+
+.prog-saida h4 {
+  margin: 6px 0 4px;
+  font-size: 0.8rem;
+  color: var(--suave);
+}
+
+.prog-saida pre {
+  margin: 0;
+  font: 0.85rem var(--mono);
+  white-space: pre-wrap;
+}
+
+.prog-erro {
+  color: var(--erro);
+}
+
+.prog-aviso {
+  margin: 4px 0;
+  color: var(--suave);
+}
+
+.prog-funcoes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.prog-funcoes li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.painel-programas .prog-funcoes button {
+  font-family: var(--mono);
+}
+
+.prog-funcoes span {
+  color: var(--suave);
+}

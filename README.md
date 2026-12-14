@@ -4,7 +4,7 @@ Calculadora de engenharia completa, inspirada nas capacidades da HP Prime, com f
 **telecomunicações e antenas**. Funciona **100% offline** e só usa ferramentas gratuitas e de
 código aberto.
 
-> Estado: **F7 – Finanças** concluída. Veja o [plano de execução](docs/PLANO.md).
+> Estado: **F8 – Planilha, geometria e programas** concluída. Veja o [plano de execução](docs/PLANO.md).
 
 ## Arquitetura
 
@@ -81,6 +81,7 @@ como nas HP: `2` ENTER `3` `+`).
 | Fluxo de caixa | `npv(10, {-1000, 300, 400, 500})`, `irr({-1000, 300, 400, 500})` (todas as TIRs se houver várias), `irr({-1000, 100}, {1, 12})` (repetições), `mirr(CFs, 10, 12)`, `payback`, `dpayback(CFs, 10)`, `profindex` |
 | Taxas e juros | `effrate(12, 12)`, `nomrate`, `eqrate(12, 12, 1)` (12 % a.a. ao mês), `realrate(13.75, 4.5)`, `cont2eff`, `eff2cont`, `simplefv(1000, 2, 6)`, `comdisc` (comercial), `ratdisc` (racional) |
 | Amortização e depreciação | `price(1000, 2, 4)`, `sac`, `sam` (matriz [k, prestação, juros, amortização, saldo]), `deprsl`, `deprsoyd`, `deprdb(custo, residual, vida, ano, [fator])` |
+| Lógica e listas | `ifte(x > 0, 1, -1)` (por partes se a condição for simbólica), `count({1, 5, 8}, x > 4)`, `sum([[1, 2], [3, 4]])` (soma da matriz toda) |
 | Complexos | `(1 + 2j)(3 - j)`, `10∠45°`, `abs(3 + 4i)`, `arg(i)` |
 | Ângulos | `sin(30°)` funciona em qualquer modo |
 | Números | `round(pi, 3)`, `round(1234, -2)` |
@@ -148,6 +149,30 @@ O botão **Fin** abre o painel de **finanças** (taxas sempre em %):
   índice de lucratividade, acumulados e o perfil VPL(i).
 - *Taxas*: converte uma taxa efetiva, nominal ou contínua para todos os períodos (dia a ano,
   ano comercial de 360 dias) e calcula a taxa real com a inflação.
+
+O botão **▦** abre a **planilha** (26 colunas × 200 linhas). Cada célula aceita número (vírgula
+ou ponto), texto ou fórmula começando por `=`: `=A2*B2^2`, `=sum(C2:C4)`, `=R*A1` (variáveis da
+calculadora), `=diff(A1, x)` (simbólico no modo CAS), `=ifte(A1 > 0, 1, 0)`. Intervalos viram
+listas (`A1:A5`) ou matrizes (`A1:C3`); vazias valem 0; ciclos e erros aparecem como `#ERRO`, com a
+mensagem na barra de status. O botão **Exato/≈ Decimal** alterna a exibição. Teclado de planilha:
+setas, Enter, Tab, F2, Delete, Shift para selecionar, Ctrl+C/X/V (colar de outra planilha também
+funciona), Ctrl+D preenche para baixo ajustando referências (o `$` fixa coluna ou linha) e Ctrl+Z.
+**→ Variável** guarda um intervalo na calculadora como lista ou matriz; **← Colar aqui** faz o
+contrário. Nas fórmulas, nomes como `L1` são células (como em toda planilha).
+
+O botão **△** abre a **geometria dinâmica**: pontos livres que se arrastam (com encaixe opcional na
+grade), segmento, reta, semirreta, círculo (centro e ponto, ou três pontos), ponto médio,
+perpendicular, paralela, mediatriz, bissetriz, interseção, polígono (área e perímetro), distância e
+ângulo. Tudo que depende de um ponto acompanha o arraste. A janela Álgebra mostra coordenadas,
+equações e medidas, e o botão → de cada linha guarda o objeto na calculadora (ponto como vetor,
+reta e círculo como expressão igual a zero, medidas como número). Roda do mouse dá zoom; arrastar o
+fundo desloca a vista; Ctrl+Z desfaz.
+
+O botão **Py** abre o editor de **programas Python**. As funções públicas de um programa viram
+funções da calculadora ao clicar em **Executar** (Ctrl+Enter); `print` aparece na saída e erros
+apontam a linha. Os programas usam SymPy, `math`, NumPy, as funções do catálogo, as constantes,
+`calc("expressão")` e `valor("R")`, e ficam salvos com a sessão. Há exemplos (Friis, bissecção,
+Fibonacci). Um laço sem fim é interrompido em 30 s sem travar a interface.
 
 O botão **Cat** abre o catálogo com todos os comandos, descrição e exemplo. Em **⚙** ficam o
 formato numérico (padrão, fixo, científico, engenharia), as casas decimais e a forma dos

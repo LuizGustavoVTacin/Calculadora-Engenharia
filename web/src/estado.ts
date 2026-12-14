@@ -141,3 +141,30 @@ export function estadoFinancas(): unknown {
 export function salvarEstadoFinancas(valor: unknown): void {
   gravar("financas", valor);
 }
+
+/** Células da planilha (texto digitado) e preferências. */
+export function estadoPlanilha(): unknown {
+  return ler<unknown>("planilha", {});
+}
+
+export function salvarEstadoPlanilha(valor: unknown): void {
+  gravar("planilha", valor);
+}
+
+/** Construção da geometria dinâmica. */
+export function estadoGeometria(): unknown {
+  return ler<unknown>("geometria", {});
+}
+
+export function salvarEstadoGeometria(valor: unknown): void {
+  gravar("geometria", valor);
+}
+
+/** Rascunho do editor de programas (o programa executado fica na sessão). */
+export function estadoProgramas(): unknown {
+  return ler<unknown>("programas", {});
+}
+
+export function salvarEstadoProgramas(valor: unknown): void {
+  gravar("programas", valor);
+}

@@ -290,3 +290,41 @@ export function criarPainel(opcoes: {
   queueMicrotask(() => trocarAba(opcoes.abas.some((a) => a.id === opcoes.abaInicial) ? opcoes.abaInicial : opcoes.abas[0].id));
   return painel;
 }
+
+/** Diálogo simples (sem abas nem gráficos), no mesmo estilo dos painéis. */
+export function criarDialogo(id: string, tituloTexto: string, classe = ""): {
+  dlg: HTMLDialogElement;
+  header: HTMLElement;
+  corpo: HTMLDivElement;
+} {
+  document.getElementById(id)?.remove();
+  const dlg = document.createElement("dialog");
+  dlg.id = id;
+  dlg.className = `painel painel-grafico ${classe}`.trim();
+  const header = document.createElement("header");
+  const h2 = document.createElement("h2");
+  h2.textContent = tituloTexto;
+  const fechar = document.createElement("button");
+  fechar.type = "button";
+  fechar.className = "fechar";
+  fechar.title = "Fechar";
+  fechar.textContent = "×";
+  fechar.addEventListener("click", () => dlg.close());
+  header.append(h2, fechar);
+  const corpo = document.createElement("div");
+  corpo.className = "dialogo-corpo";
+  dlg.append(header, corpo);
+  dlg.addEventListener("close", () => dlg.remove());
+  document.body.append(dlg);
+  return { dlg, header, corpo };
+}
+
+export function botao(texto: string, titulo: string, acao: () => void, classe = ""): HTMLButtonElement {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = texto;
+  b.title = titulo;
+  if (classe) b.className = classe;
+  b.addEventListener("click", acao);
+  return b;
+}

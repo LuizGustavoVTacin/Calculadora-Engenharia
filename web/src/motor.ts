@@ -13,8 +13,12 @@ import type {
   RespostaDuasVar,
   RespostaFluxo,
   RespostaGrafico,
+  RespostaImportar,
   RespostaInferencia,
+  RespostaPlanilha,
   RespostaProbabilidade,
+  RespostaPrograma,
+  RespostaProgramas,
   RespostaSmith,
   RespostaSolve,
   RespostaTaxas,
@@ -157,6 +161,28 @@ export class Motor {
 
   async taxas(pedido: object): Promise<RespostaTaxas> {
     return JSON.parse(await this.chamar("taxas_json", JSON.stringify(pedido)));
+  }
+
+  /** Planilha (ver `calceng.planilha`). */
+  async planilha(pedido: object, opcoes: Opcoes): Promise<RespostaPlanilha> {
+    return JSON.parse(await this.chamar("planilha_json", JSON.stringify(pedido), JSON.stringify(opcoes)));
+  }
+
+  async planilhaImportar(expressao: string, opcoes: Opcoes): Promise<RespostaImportar> {
+    return JSON.parse(await this.chamar("planilha_importar_json", expressao, JSON.stringify(opcoes)));
+  }
+
+  /** Programas do usuário (ver `calceng.programas`). */
+  async executarPrograma(nome: string, codigo: string, opcoes: Opcoes): Promise<RespostaPrograma> {
+    return JSON.parse(await this.chamar("programa_executar_json", nome, codigo, JSON.stringify(opcoes)));
+  }
+
+  async apagarPrograma(nome: string): Promise<void> {
+    await this.chamar("programa_apagar_json", nome);
+  }
+
+  async programas(): Promise<RespostaProgramas> {
+    return JSON.parse(await this.chamar("programas_json"));
   }
 
   private async chamar(funcao: FuncaoApi, ...args: string[]): Promise<string> {
