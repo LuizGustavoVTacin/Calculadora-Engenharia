@@ -1754,3 +1754,190 @@ math-field::part(virtual-keyboard-toggle) {
 .prog-funcoes span {
   color: var(--suave);
 }
+
+/* ------------------------------------------------------------------ F9: celular */
+
+#app {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+#app > * {
+  min-width: 0;
+}
+
+@media (max-width: 720px) {
+  /* ferramentas numa faixa que rola de lado, sem alargar a página */
+  .barra {
+    flex-wrap: wrap;
+  }
+
+  .ferramentas {
+    flex: 1 1 100%;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+    scroll-snap-type: x proximity;
+  }
+
+  .ferramentas::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ferramentas > * {
+    flex: none;
+    scroll-snap-align: start;
+  }
+
+  .ferramentas .icone {
+    min-width: 40px;
+    height: 38px;
+  }
+
+  /* o <dialog> tem max-width/max-height padrão do navegador: em tela pequena, tela cheia */
+  .painel-grafico {
+    max-width: 100vw;
+    max-height: 100dvh;
+    margin: 0;
+    border: none;
+  }
+
+  /* cabeçalho dos painéis: título e × na primeira linha, ferramentas embaixo */
+  .painel-grafico header {
+    padding: 8px 10px;
+  }
+
+  .painel-grafico header h2 {
+    order: 0;
+    flex: 1;
+  }
+
+  .painel-grafico header .fechar {
+    order: 1;
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  .painel-grafico header > :not(h2, .fechar) {
+    order: 2;
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .painel-grafico header .segmentado {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .painel-grafico header .segmentado button {
+    flex: 1 0 auto;
+    padding: 8px 10px;
+  }
+
+  /* a barra de ferramentas do Plotly cobre os títulos em tela pequena */
+  .js-plotly-plot .modebar-container {
+    display: none;
+  }
+
+  /* planilha */
+  .pl-ferramentas {
+    gap: 6px;
+  }
+
+  .pl-ferramentas input {
+    flex: 1 1 70px;
+    min-width: 0;
+  }
+
+  .pl-grupo {
+    flex: 1 1 100%;
+  }
+
+  .pl-grade td {
+    min-width: 76px;
+  }
+
+  /* geometria: ferramentas numa faixa, desenho em cima e álgebra embaixo */
+  .geo-ferramentas {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 6px 8px;
+  }
+
+  .geo-ferramentas button {
+    flex: none;
+    min-height: 38px;
+  }
+
+  .geo-opcoes {
+    gap: 6px;
+  }
+
+  .geo-area {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 32%);
+  }
+
+  .geo-algebra {
+    border-left: none;
+    border-top: 1px solid var(--borda);
+  }
+
+  /* programas: lista compacta em cima, editor embaixo */
+  .painel-programas .dialogo-corpo {
+    flex-direction: column;
+  }
+
+  .prog-lateral {
+    width: auto;
+    max-height: 30%;
+    border-right: none;
+    border-bottom: 1px solid var(--borda);
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .prog-principal {
+    padding: 8px;
+  }
+
+  .prog-numeros {
+    min-width: 2.4em;
+    padding: 8px 4px;
+  }
+
+  .painel-planilha button,
+  .painel-geometria button,
+  .painel-programas button {
+    min-height: 38px;
+  }
+}
+
+@media (max-width: 720px) {
+  .pl-ferramentas > button {
+    order: -1;
+  }
+
+  .painel-programas .prog-topo button {
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 720px) {
+  .categorias {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .categorias button {
+    flex: none;
+  }
+
+  .painel:not(.painel-grafico) {
+    width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+}

@@ -4,7 +4,7 @@ Calculadora de engenharia completa, inspirada nas capacidades da HP Prime, com f
 **telecomunicações e antenas**. Funciona **100% offline** e só usa ferramentas gratuitas e de
 código aberto.
 
-> Estado: **F8 – Planilha, geometria e programas** concluída. Veja o [plano de execução](docs/PLANO.md).
+> Estado: **F9 – Celular, APK e instalador Windows** concluída (todas as fases do plano). Veja o [plano de execução](docs/PLANO.md).
 
 ## Arquitetura
 
@@ -12,11 +12,13 @@ código aberto.
 core/   Núcleo de cálculo em Python puro (SymPy, NumPy…). Sem interface; testado com pytest.
 web/    Interface web/PWA (TypeScript + Vite). Roda o núcleo no navegador via Pyodide,
         num Web Worker. O Python inteiro vai empacotado no app: nada vem da internet.
+web/android/    Projeto Android (Capacitor) que embala o mesmo build num APK.
+web/src-tauri/  Projeto desktop (Tauri) que gera o instalador Windows.
 docs/   Plano e decisões.
 ```
 
-A interface conversa com o núcleo só por `calceng.api` (JSON). O mesmo build web vira PWA,
-app de desktop (Tauri) e app Android (Capacitor) nas fases seguintes.
+A interface conversa com o núcleo só por `calceng.api` (JSON). O mesmo build web (`web/dist`)
+vira PWA, app de desktop (Tauri) e app Android (Capacitor).
 
 ## Pré-requisitos
 
@@ -49,6 +51,31 @@ npm run test:e2e   # testa no Edge, inclusive em modo avião
 - `scripts/preparar-ativos.mjs` copia as fontes do MathLive (modo Textbook).
 
 Baixar os pacotes é o único passo que usa a internet, e só na primeira vez.
+
+## Instaladores (Windows e Android)
+
+Ferramentas gratuitas, instaladas uma vez (no Windows, pelo `winget`):
+
+| Para | Instalar |
+|---|---|
+| `.exe` (Tauri) | `winget install Rustlang.Rustup` e `winget install Microsoft.VisualStudio.2022.BuildTools` com a carga "Desenvolvimento para desktop com C++" (depois `rustup default stable`) |
+| APK (Capacitor) | `winget install EclipseAdoptium.Temurin.21.JDK` e as [command-line tools do Android](https://developer.android.com/studio#command-line-tools-only) em `%LOCALAPPDATA%\Android\Sdk\cmdline-tools\latest`, com `platforms;android-37.0` e `build-tools;37.0.0` (pelo `sdkmanager --package_file`, porque o `.bat` corta argumentos no `;`) |
+
+```powershell
+cd web
+npm run desktop:build   # → src-tauri\target\release\bundle\nsis\Calculadora de Engenharia_0.1.0_x64-setup.exe
+npm run android:apk     # → android\app\build\outputs\apk\debug\app-debug.apk
+```
+
+- **Windows:** instalador NSIS (~16 MB), por usuário, sem pedir administrador. Usa a WebView2 que
+  já vem no Windows 10/11. O app não tem nenhum comando nativo: é a mesma página, numa janela.
+- **Android:** o APK de depuração (~22 MB, Android 8+) instala direto no celular (permita "instalar
+  apps desconhecidos"). O botão Voltar fecha o painel aberto e, sem painel, sai do app. Para um APK
+  de release é preciso assinar com uma chave sua (`npm run android:apk-release` e o `signingConfig`
+  do Gradle); para uso próprio o de depuração basta.
+- Em `android/local.properties` (fora do Git) fica `sdk.dir` com o caminho do SDK; o JDK vem de
+  `JAVA_HOME`.
+- No APK e no app desktop o service worker não é registrado: os arquivos já são locais.
 
 ## Usando
 

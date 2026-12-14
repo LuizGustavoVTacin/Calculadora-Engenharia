@@ -36,7 +36,7 @@
 | **F6** | Estatística e inferência | **Concluída** |
 | **F7** | Finanças (TVM, VPL/TIR, Price/SAC, taxas) | **Concluída** |
 | **F8** | Planilha, geometria dinâmica, editor de programas Python | **Concluída** |
-| **F9** | Layout mobile, APK (Capacitor), instalador Windows (Tauri) | |
+| **F9** | Layout mobile, APK (Capacitor), instalador Windows (Tauri) | **Concluída** |
 
 ## Detalhes por área
 
@@ -170,5 +170,15 @@ constantes, catálogo de comandos.
 - **Guia circular:** o mpmath conta x = 0 como primeiro zero de J0′; o TE01 usa p′01 = 3,8317.
 - **Carta de Smith:** traço `scattersmith` do Plotly (impedância normalizada). Círculos no plano Γ
   são enviados como z = (1 + Γ)/(1 − Γ), sem os pontos com |Γ| > 1.
-- **Tauri** exige Rust e as ferramentas de build do Visual Studio (ambos gratuitos), a instalar
-  na F9.
+- **Celular (F9):** abaixo de 720 px as ferramentas viram uma faixa com rolagem lateral (a página
+  nunca rola de lado), os painéis ocupam a tela inteira (o `<dialog>` tem `max-width` padrão do
+  navegador, que precisou ser anulado), as barras laterais vão para cima, a barra do Plotly some
+  e a geometria ganha zoom por botões e área de toque maior. `env(safe-area-inset-*)` respeita o
+  entalhe da tela no APK. Teste e2e garante largura ≤ 390 px e painéis em tela cheia.
+- **Empacotamento (F9):** Tauri 2 (Rust 1.100, MSVC 14.44) gera instalador NSIS por usuário;
+  Capacitor 9 (JDK 21, SDK 37, minSdk 26) gera o APK. Os dois carregam `web/dist` sem
+  servidor; nada no lado nativo além da janela (e do botão Voltar no Android). O app desktop foi
+  conferido pela depuração remota da WebView2 (Pyodide carrega, CAS e finanças respondem). O
+  servidor local do Capacitor entrega `.wasm` e `.mjs` com o MIME certo, que é o que o Pyodide
+  exige. Ícones gerados por `tauri icon` a partir de `web/public/icone.svg` (também os do Android,
+  com fundo adaptativo escuro e splash escuro no lugar do logotipo do Capacitor).

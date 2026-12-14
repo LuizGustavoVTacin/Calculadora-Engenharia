@@ -9,15 +9,25 @@
     "dev": "npm run preparar && vite",
     "build": "npm run preparar && tsc --noEmit && vite build",
     "preview": "vite preview --strictPort --port",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "android:sync": "npm run build && cap sync android",
+    "android:apk": "npm run android:sync && node scripts/gradle.mjs assembleDebug",
+    "android:apk-release": "npm run android:sync && node scripts/gradle.mjs assembleRelease",
+    "desktop:dev": "tauri dev",
+    "desktop:build": "tauri build"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
     "katex": "^0.19.1",
     "mathlive": "^0.111.4",
     "plotly.js-dist-min": "^4.3.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
     "@playwright/test": "^1.66.0",
+    "@tauri-apps/cli": "^2.13.1",
     "@types/node": "^24.19.5",
     "pyodide": "314.0.8",
     "typescript": "^7.0.2",

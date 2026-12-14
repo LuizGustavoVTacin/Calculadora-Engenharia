@@ -597,3 +597,22 @@ test("Programas: função Python vira função da calculadora e sobrevive à rec
   await expect(item).toContainText("2x+2");
   expect(externas).toEqual([]);
 });
+
+test("celular: sem rolagem lateral e painéis em tela cheia", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const externas = await abrir(page);
+  const largura = () => page.evaluate(() => document.documentElement.scrollWidth);
+  expect(await largura()).toBeLessThanOrEqual(390);
+  await expect(page.locator("#calcular")).toBeInViewport();
+  for (const id of ["abrir-financas", "abrir-geometria", "abrir-programas", "abrir-planilha"]) {
+    await page.locator(`#${id}`).scrollIntoViewIfNeeded();
+    await page.locator(`#${id}`).click();
+    const dlg = page.locator("dialog[open]");
+    const caixa = (await dlg.boundingBox())!;
+    expect(caixa.width).toBeGreaterThanOrEqual(388);
+    await expect(dlg.locator(".fechar")).toBeInViewport();
+    await dlg.locator(".fechar").click();
+    expect(await largura()).toBeLessThanOrEqual(390);
+  }
+  expect(externas).toEqual([]);
+});

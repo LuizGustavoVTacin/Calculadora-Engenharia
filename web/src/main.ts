@@ -2,6 +2,7 @@ import "katex/dist/katex.min.css";
 import "./estilo.css";
 
 import { registerSW } from "virtual:pwa-register";
+import { configurarVoltar, ehNativo } from "./nativo";
 
 import { criarEditorTextbook, type Editor, EditorTexto } from "./editor";
 import * as estado from "./estado";
@@ -31,7 +32,9 @@ const teclado = $<HTMLDivElement>("teclado");
 const aviso = $<HTMLDivElement>("aviso");
 const estadoMotor = $<HTMLSpanElement>("estado");
 
-registerSW({ immediate: true });
+// no APK e no app desktop os arquivos já são locais: o service worker não é necessário
+if (!ehNativo()) registerSW({ immediate: true });
+void configurarVoltar();
 
 const base = new URL("./", document.baseURI).href;
 const motor = new Motor(base, () => estado.sessao());

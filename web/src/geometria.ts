@@ -370,6 +370,8 @@ export function abrirGeometria({
     chk("Grade", est.grade, (v) => (est.grade = v)),
     chk("Encaixar na grade", est.encaixar, (v) => (est.encaixar = v)),
     botao("↶ Desfazer", "Desfaz a última alteração (Ctrl+Z)", () => desfazer()),
+    botao("+", "Aproximar", () => zoom(1.4)),
+    botao("−", "Afastar", () => zoom(1 / 1.4)),
     botao("Centralizar", "Volta a vista para a origem", () => {
       est.vista = { cx: 0, cy: 0, escala: 50 };
       salvar();
@@ -429,6 +431,12 @@ export function abrirGeometria({
     return norma(sub(q, p)) * est.vista.escala < 10 ? q : p;
   };
 
+  function zoom(fator: number): void {
+    est.vista.escala = Math.max(2, Math.min(5000, est.vista.escala * fator));
+    salvar();
+    desenhar();
+  }
+
   // ---- nomes
   function novoNome(ponto: boolean): string {
     const usados = new Set(est.objetos.map((o) => o.nome));
@@ -441,7 +449,8 @@ export function abrirGeometria({
   }
   const novoId = () => `g${est.proximo++}`;
 
-  // ---- acerto de clique
+  // ---- acerto de clique (com o dedo, a área de toque é maior)
+  let raioToque = 9;
   function acertar(sx: number, sy: number, filtro: (g: Geo) => boolean): Objeto | undefined {
     const m = mundo(sx, sy);
     let melhor: { o: Objeto; d: number } | undefined;
@@ -464,7 +473,7 @@ export function abrirGeometria({
           d = Math.min(d, norma(sub(m, soma(p, mul(dd, t)))) * est.vista.escala);
         });
       } else if (g.kind === "medida") d = norma(sub(tela(g.ancora), { x: sx, y: sy })) - 2;
-      if (d < 9 && (!melhor || d < melhor.d)) melhor = { o, d };
+      if (d < raioToque && (!melhor || d < melhor.d)) melhor = { o, d };
     }
     return melhor?.o;
   }
@@ -629,6 +638,7 @@ export function abrirGeometria({
   // ---- arrastar, deslocar, zoom
   let arraste: { tipo: "ponto"; id: Id; mudou: boolean } | { tipo: "vista"; x: number; y: number; cx: number; cy: number; mudou: boolean } | null = null;
   svg.addEventListener("pointerdown", (e) => {
+    raioToque = e.pointerType === "touch" ? 20 : 9;
     const r = svg.getBoundingClientRect();
     const sx = e.clientX - r.left, sy = e.clientY - r.top; // prettier-ignore
     if (ferramenta === "mover") {

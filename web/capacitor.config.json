@@ -1,0 +1,13 @@
+{
+  "appId": "br.calceng.calculadora",
+  "appName": "Calculadora de Engenharia",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#11151c",
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}
