@@ -4,8 +4,7 @@
   "webDir": "dist",
   "android": {
     "backgroundColor": "#11151c",
-    "allowMixedContent": false,
-    "webContentsDebuggingEnabled": false
+    "allowMixedContent": false
   },
   "server": {
     "androidScheme": "https"

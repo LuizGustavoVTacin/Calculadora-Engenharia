@@ -178,7 +178,11 @@ constantes, catálogo de comandos.
 - **Empacotamento (F9):** Tauri 2 (Rust 1.100, MSVC 14.44) gera instalador NSIS por usuário;
   Capacitor 9 (JDK 21, SDK 37, minSdk 26) gera o APK. Os dois carregam `web/dist` sem
   servidor; nada no lado nativo além da janela (e do botão Voltar no Android). O app desktop foi
-  conferido pela depuração remota da WebView2 (Pyodide carrega, CAS e finanças respondem). O
+  conferido pela depuração remota da WebView2 (Pyodide carrega, CAS e finanças respondem), e o
+  APK no emulador (Android 16, WebView 133) pelo CDP do WebView: Python carrega, CAS, FFT,
+  distribuições e gráficos funcionam, sem erros no console, o conteúdo fica abaixo da barra de
+  status, e o Voltar fecha o painel e depois sai do app. A depuração do WebView fica ligada só no
+  APK de depuração (padrão do Capacitor). O
   servidor local do Capacitor entrega `.wasm` e `.mjs` com o MIME certo, que é o que o Pyodide
   exige. Ícones gerados por `tauri icon` a partir de `web/public/icone.svg` (também os do Android,
   com fundo adaptativo escuro e splash escuro no lugar do logotipo do Capacitor).
