@@ -15,7 +15,6 @@ import { abrirFinancas } from "./financas";
 import { abrirGeometria } from "./geometria";
 import { abrirPlanilha } from "./planilha";
 import { abrirProgramas } from "./programas";
-import { abrirRedes } from "./redes";
 import { abrirCatalogo, abrirConfiguracoes, abrirVariaveis } from "./paineis";
 import { PilhaRPN } from "./rpn";
 import { abrirSolve } from "./solve";
@@ -124,8 +123,8 @@ function desenharHistorico(): void {
            <p>Exemplos: <code>diff(x^3, x)</code>, <code>integrate(x*sin(x), x, 0, pi)</code>,
            <code>solve(x^2 - 5x + 6 = 0, x)</code>, <code>f(x) := x^2 + 1</code>.</p>`
         : `<p><strong>Home</strong>: cálculo numérico.</p>
-           <p>Exemplos: <code>R := 50</code>, <code>w2dbm({0.001, 1, 10})</code>,
-           <code>10∠45° + 5</code>, <code>wavelength(2.4e9, 4.4)</code>.</p>`;
+           <p>Exemplos: <code>R := 50</code>, <code>mean({2, 4, 9})</code>,
+           <code>10∠45° + 5</code>, <code>tvmpmt(360, 9, 200000, 0, 12)</code>.</p>`;
     dica.insertAdjacentHTML(
       "beforeend",
       `<p>Clique numa expressão ou resultado para reutilizá-lo. <kbd>↑</kbd>/<kbd>↓</kbd>
@@ -172,6 +171,7 @@ function atualizarCabecalho(): void {
   $("info-formato").textContent =
     nomes[config.formato] + casas + (config.complexo === "polar" ? " · r∠θ" : "");
   teclado.hidden = !config.teclado;
+  $("app").classList.toggle("com-teclado", config.teclado);
   $("alternar-teclado").setAttribute("aria-pressed", String(config.teclado));
 }
 
@@ -182,7 +182,7 @@ function desenharTudo(): void {
   telaPilha.hidden = !rpn;
   if (rpn) desenharPilha();
   else desenharHistorico();
-  montarTeclado(teclado, rpn, teclar, Number(teclado.dataset.pagina ?? 0));
+  montarTeclado(teclado, rpn, teclar);
 }
 
 // ------------------------------------------------------------------ modos
@@ -460,11 +460,6 @@ $("abrir-solve").addEventListener("click", async () => {
 $("abrir-grafico").addEventListener("click", () => {
   if (!pronto) return;
   abrirGrafico({ motor });
-});
-
-$("abrir-redes").addEventListener("click", () => {
-  if (!pronto) return;
-  abrirRedes({ motor });
 });
 
 $("abrir-estatistica").addEventListener("click", () => {

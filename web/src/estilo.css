@@ -344,12 +344,17 @@ math-field::part(virtual-keyboard-toggle) {
   padding: 6px 0;
 }
 
+.teclado[hidden] {
+  display: none;
+}
+
 .teclado-abas button {
   flex: 1;
+  min-width: 0;
   border: 1px solid var(--borda);
   background: var(--painel);
   border-radius: 6px;
-  padding: 4px;
+  padding: 6px 2px;
   font: 600 0.75rem var(--mono);
   cursor: pointer;
 }
@@ -359,23 +364,37 @@ math-field::part(virtual-keyboard-toggle) {
   color: var(--destaque);
 }
 
+.teclado-dica {
+  min-height: 1.5em;
+  padding: 0 2px 5px;
+  font-size: 0.75rem;
+  color: var(--suave);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .teclado-grade {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 5px;
 }
 
+.teclado-funcoes,
 .teclado-linha-rpn {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 5px;
-  padding-bottom: 5px;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
   border-bottom: 1px dashed var(--borda);
+}
+
+.teclado-edicao {
+  padding-bottom: 5px;
 }
 
 .tecla {
   min-height: 42px;
+  min-width: 0;
+  padding: 0 2px;
   border: none;
   border-radius: 8px;
   background: var(--tecla);
@@ -383,6 +402,91 @@ math-field::part(virtual-keyboard-toggle) {
   cursor: pointer;
   touch-action: manipulation;
   user-select: none;
+  overflow: hidden;
+}
+
+.tecla.longa {
+  font-size: 0.8rem;
+}
+
+.teclado-funcoes .tecla {
+  background: var(--painel);
+  border: 1px solid var(--borda);
+}
+
+.teclado-edicao .tecla {
+  min-height: 36px;
+  font-size: 0.9rem;
+}
+
+.tecla.nav {
+  color: var(--destaque);
+}
+
+/* celular: a aba "123" alterna entre os números e a página de funções */
+.teclado[data-aba="numeros"] .teclado-funcoes,
+.teclado[data-aba="funcoes"] .teclado-numerico {
+  display: none;
+}
+
+/* tela larga: teclado inteiro ao lado do histórico, com os números sempre à mão */
+@media (min-width: 900px) {
+  #app.com-teclado {
+    max-width: 1280px;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  }
+
+  #app.com-teclado > .barra,
+  #app.com-teclado > .status {
+    grid-column: 1 / -1;
+  }
+
+  #app.com-teclado > .historico,
+  #app.com-teclado > .pilha {
+    grid-area: 3 / 1;
+  }
+
+  #app.com-teclado > .aviso {
+    grid-area: 4 / 1;
+  }
+
+  #app.com-teclado > .entrada {
+    grid-area: 5 / 1;
+  }
+
+  #app.com-teclado > .teclado {
+    grid-area: 3 / 2 / 6 / 3;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    overflow-y: auto;
+    padding: 8px 10px 10px;
+    border-top: none;
+    border-left: 1px solid var(--borda);
+  }
+
+  .teclado .teclado-funcoes,
+  .teclado .teclado-numerico {
+    display: grid !important;
+  }
+
+  .teclado-abas .aba-numeros {
+    display: none;
+  }
+
+  .teclado-abas button.ativa {
+    border-color: var(--destaque);
+    color: var(--destaque);
+  }
+
+  .tecla {
+    min-height: 44px;
+  }
+
+  .tecla:hover {
+    filter: brightness(1.12);
+  }
 }
 
 .tecla:active {
@@ -1576,6 +1680,75 @@ math-field::part(virtual-keyboard-toggle) {
   padding: 1px 7px;
 }
 
+.geo-lista li:has(.geo-editar) {
+  grid-template-columns: 10px 1fr auto auto;
+}
+
+.geo-lista li:has(.geo-editar-campos) {
+  grid-template-columns: 10px 1fr;
+}
+
+.geo-editar-campos {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  white-space: pre;
+}
+
+.geo-editar-campos input {
+  width: 5.5em;
+  min-width: 0;
+  flex: 1;
+  font: inherit;
+  padding: 2px 5px;
+  border-radius: 5px;
+  border: 1px solid var(--destaque);
+  background: var(--fundo);
+  color: var(--texto);
+}
+
+.geo-entrada {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--borda);
+  font-size: 0.85rem;
+}
+
+.geo-entrada label {
+  color: var(--suave);
+}
+
+.geo-entrada select,
+.geo-entrada input {
+  font: inherit;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--borda);
+  background: var(--painel);
+  color: var(--texto);
+}
+
+.geo-entrada input {
+  flex: 1;
+  min-width: 140px;
+  font-family: var(--mono);
+}
+
+.geo-entrada input:focus {
+  outline: 2px solid var(--destaque);
+  outline-offset: -1px;
+}
+
+.painel-geometria .geo-entrada button {
+  background: var(--destaque);
+  color: var(--destaque-texto);
+  border-color: var(--destaque);
+  font-weight: 600;
+}
+
 /* ---- programas */
 
 .painel-programas .dialogo-corpo {
@@ -1875,6 +2048,14 @@ math-field::part(virtual-keyboard-toggle) {
     gap: 6px;
   }
 
+  .geo-entrada {
+    padding: 6px 8px;
+  }
+
+  .geo-entrada label {
+    display: none;
+  }
+
   .geo-area {
     grid-template-columns: 1fr;
     grid-template-rows: minmax(0, 1fr) minmax(0, 32%);
@@ -1940,4 +2121,8 @@ math-field::part(virtual-keyboard-toggle) {
     width: calc(100vw - 16px);
     max-height: calc(100dvh - 16px);
   }
+}
+
+.geo-algebra:focus {
+  outline: none;
 }

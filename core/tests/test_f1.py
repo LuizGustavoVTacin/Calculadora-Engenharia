@@ -69,7 +69,7 @@ class TestSessao:
     def test_nome_reservado(self, sessao):
         assert "reservado" in erro("pi := 3", sessao)
         assert "reservado" in erro("sin(x) := x", sessao)
-        assert "reservado" in erro("dbm2w := 1", sessao)
+        assert "reservado" in erro("mean := 1", sessao)
 
     def test_nomes_do_sympy_podem_ser_variaveis(self, sessao):
         # Gt, Gr, Lt e afins são nomes de classes do SymPy, mas engenheiros usam muito
@@ -146,8 +146,8 @@ def test_formatar_real(valor, formato, casas, esperado):
 def test_formato_no_motor():
     r = ok("1000/3", formato="engenharia", casas=3)
     assert r.aproximado == "333.333"
-    assert ok("dbm2w(-30)", formato="engenharia", casas=1).aproximado == "1.0e-6"
-    assert ok("dbm2w(-30)", formato="engenharia", casas=1).latex_aproximado == r"1.0\times10^{-6}"
+    assert ok("1/10^6", formato="engenharia", casas=1).aproximado == "1.0e-6"
+    assert ok("1/10^6", formato="engenharia", casas=1).latex_aproximado == r"1.0\times10^{-6}"
 
 
 # ---------------------------------------------------------------- complexos
@@ -200,9 +200,9 @@ class TestListas:
         assert ok("max({3, 9, 2})").exato == "9"
         assert ok("seq(k^2, k, 1, 4)").exato == "{1, 4, 9, 16}"
 
-    def test_rf_elemento_a_elemento(self):
-        assert ok("w2dbm({0.001, 1, 10})").aproximado == "{0, 30, 40}"
-        assert ok("dbm2w({0, 30})").exato == "{1/1000, 1}"
+    def test_funcao_elemento_a_elemento(self):
+        assert ok("zscore({85, 70, 62.5}, 70, 10)").aproximado == "{1.5, 0, -0.75}"
+        assert ok("zscore({85, 70}, 70, 10)").exato == "{3/2, 0}"
 
     def test_latex(self):
         assert ok("{1, 2}").latex == r"\left\{1, 2\right\}"
@@ -268,7 +268,7 @@ class TestDecimais:
     def test_sem_lixo_de_ponto_flutuante(self):
         r = ok("0.1 + 0.2")
         assert r.exato == r.aproximado == "0.3"
-        assert ok("w2dbm(0.001)").exato == "0"
+        assert ok("log(0.001)").exato == "-3"
         assert ok("3 * 1.1").exato == "3.3"
 
     def test_resultado_inteiro_continua_exato(self):

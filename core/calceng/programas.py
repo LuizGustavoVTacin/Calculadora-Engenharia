@@ -239,17 +239,20 @@ def listar(sessao) -> list[dict]:
 
 
 EXEMPLOS = {
-    "friis": '''"""Enlace de rádio: potência recebida pela equação de Friis."""
+    "bhaskara": '''"""Equação do 2º grau: raízes reais ou complexas de a·x² + b·x + c = 0."""
+
+import cmath
 
 
-def prx(pt_dbm, gt_dbi, gr_dbi, f_hz, d_m):
-    """Potência recebida (dBm) no espaço livre."""
-    lam = float(c0) / f_hz  # c0 vem das constantes da calculadora
-    fspl = 20 * math.log10(4 * math.pi * d_m / lam)
-    return pt_dbm + gt_dbi + gr_dbi - fspl
+def raizes(a, b, c):
+    """As duas raízes de a·x² + b·x + c = 0."""
+    a, b, c = complex(a), complex(b), complex(c)
+    d = cmath.sqrt(b * b - 4 * a * c)
+    r = [(-b + d) / (2 * a), (-b - d) / (2 * a)]
+    return [z.real if z.imag == 0 else z for z in r]
 
 
-print("Prx a 2,4 GHz e 1 km:", round(prx(20, 2, 2, 2.4e9, 1000), 2), "dBm")
+print("x² − 3x + 2 = 0:", raizes(1, -3, 2))
 ''',
     "bisseccao": '''"""Raiz de uma função da calculadora pelo método da bissecção."""
 

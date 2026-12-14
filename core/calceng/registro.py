@@ -59,10 +59,10 @@ def funcao(
     """Registra uma função para uso nas expressões da calculadora.
 
     Com `por_elemento=True`, chamar a função com listas aplica-a a cada elemento:
-    w2dbm({1, 2, 10}) → {30, 33.01…, 40}.
+    normcdf({0, 1, 2}) → {0.5, 0.841…, 0.977…}.
 
     Com `aproximada=True`, um resultado numérico sai em decimal. É para fórmulas empíricas
-    de coeficientes decimais (Hata, microfita): a forma exata delas é uma expressão enorme,
+    de coeficientes decimais: a forma exata delas é uma expressão enorme,
     que o SymPy leva minutos para simplificar ou nem consegue escrever.
 
     A função recebe e devolve ângulos em radianos. `angulos` (posições dos argumentos)

@@ -36,8 +36,8 @@ test("calcula sem acessar nada fora do app", async ({ page }) => {
 
   await expect(await calcular(page, "2^10")).toHaveAttribute("data-exato", "1024");
   await expect(await calcular(page, "diff(x^3, x)")).toHaveAttribute("data-exato", "3*x**2");
-  await expect(await calcular(page, "dbm2w(30)")).toHaveAttribute("data-exato", "1");
-  const lambda = await calcular(page, "wavelength(1e9)");
+  await expect(await calcular(page, "mean({2, 4, 9})")).toHaveAttribute("data-exato", "5");
+  const lambda = await calcular(page, "c0/1e9");
   await expect(lambda).toHaveAttribute("data-aproximado", "0.299792458");
   await expect(lambda.locator(".katex")).toBeVisible();
 
@@ -71,7 +71,7 @@ test("funciona em modo avião depois de aberto uma vez", async ({ page, context 
   await page.reload();
   await esperarPronto(page);
   await expect(await calcular(page, "integrate(2x, x)")).toHaveAttribute("data-exato", "x**2");
-  await expect(await calcular(page, "w2dbm(1000)")).toHaveAttribute("data-exato", "60");
+  await expect(await calcular(page, "factorial(5)")).toHaveAttribute("data-exato", "120");
   // o Plotly (carregado só ao abrir os gráficos) também veio do cache
   await page.locator("#abrir-grafico").click();
   await expect(page.locator("#painel-grafico .plot .main-svg").first()).toBeAttached();

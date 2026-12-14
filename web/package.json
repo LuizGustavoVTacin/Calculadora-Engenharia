@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Calculadora de engenharia offline: CAS, gráficos e ferramentas de RF/antenas",
+  "description": "Calculadora de engenharia offline: CAS, gráficos, estatística, finanças, planilha e geometria",
   "scripts": {
     "preparar": "node scripts/preparar-python.mjs && node scripts/preparar-ativos.mjs",
     "dev": "npm run preparar && vite",

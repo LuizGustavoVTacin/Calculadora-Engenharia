@@ -1,6 +1,6 @@
 // Painel de gráficos: visões Símbolo (lista de traços), Gráfico e Tabela, como nos apps
 // Function/Parametric/Polar/Sequence da HP Prime, mais regiões implícitas, sliders para
-// os parâmetros livres e modelos prontos de antenas e arranjos.
+// os parâmetros livres e modelos prontos.
 //
 // O núcleo Python amostra as curvas; o Plotly (empacotado no app, carregado só quando o
 // painel abre) desenha. Nada vem da internet.
@@ -139,82 +139,7 @@ function traco(id: number, tipo: TipoTraco, expr: string, extra: Partial<TracoUI
   return { ...novoTraco(id, tipo, expr), ...extra };
 }
 
-const faixaBeta = (g: boolean): Slider => (g ? { valor: 0, min: -180, max: 180, passo: 5 } : { valor: 0, min: -3.14, max: 3.14, passo: 0.05 }); // prettier-ignore
-
 const MODELOS: Modelo[] = [
-  {
-    nome: "Dipolo: padrão de campo",
-    grupo: "Antenas",
-    montar: () => ({
-      tracos: [traco(1, "polar", "dipolepat(L, θ)")],
-      sliders: { L: { valor: 0.5, min: 0.1, max: 3, passo: 0.05 } },
-      antena: true,
-    }),
-  },
-  {
-    nome: "Dipolo: padrão em dB",
-    grupo: "Antenas",
-    montar: () => ({
-      tracos: [traco(1, "polar", "dipolepat(L, θ)", { db: true })],
-      sliders: { L: { valor: 1.25, min: 0.1, max: 3, passo: 0.05 } },
-      antena: true,
-    }),
-  },
-  {
-    nome: "Arranjo uniforme (dB)",
-    grupo: "Arranjos",
-    montar: (g) => ({
-      tracos: [traco(1, "polar", "af(N, d, β, θ)", { db: true })],
-      sliders: {
-        N: { valor: 8, min: 1, max: 32, passo: 1 },
-        d: { valor: 0.5, min: 0.05, max: 2, passo: 0.05 },
-        β: faixaBeta(g),
-      },
-      antena: true,
-    }),
-  },
-  {
-    nome: "Dolph-Chebyshev × uniforme (dB)",
-    grupo: "Arranjos",
-    montar: (g) => ({
-      tracos: [
-        traco(1, "polar", "afw(chebw(N, R), d, β, θ)", { db: true }),
-        traco(2, "polar", "af(N, d, β, θ)", { db: true }),
-      ],
-      sliders: {
-        N: { valor: 10, min: 2, max: 32, passo: 1 },
-        R: { valor: 30, min: 10, max: 60, passo: 1 },
-        d: { valor: 0.5, min: 0.05, max: 1, passo: 0.05 },
-        β: faixaBeta(g),
-      },
-      antena: true,
-    }),
-  },
-  {
-    nome: "Binomial × uniforme (dB)",
-    grupo: "Arranjos",
-    montar: () => ({
-      tracos: [
-        traco(1, "polar", "afw(binomw(N), d, 0, θ)", { db: true }),
-        traco(2, "polar", "af(N, d, 0, θ)", { db: true }),
-      ],
-      sliders: { N: { valor: 6, min: 2, max: 20, passo: 1 }, d: { valor: 0.5, min: 0.05, max: 1, passo: 0.05 } },
-      antena: true,
-    }),
-  },
-  {
-    nome: "Varredura do feixe: AF(θ) em dB",
-    grupo: "Arranjos",
-    montar: (g) => ({
-      tracos: [traco(1, "funcao", "20*log(af(N, d, scanbeta(d, θ0), x))")],
-      sliders: {
-        N: { valor: 8, min: 1, max: 32, passo: 1 },
-        d: { valor: 0.5, min: 0.05, max: 2, passo: 0.05 },
-        θ0: g ? { valor: 60, min: 0, max: 180, passo: 5 } : { valor: 1.05, min: 0, max: 3.14, passo: 0.05 },
-      },
-      janela: { ...JANELA_PADRAO, xmin: "0", xmax: g ? "180" : "pi", ymin: "-40", ymax: "0" },
-    }),
-  },
   {
     nome: "Senoide: a·sin(b·x + c)",
     grupo: "Matemática",
@@ -597,7 +522,7 @@ export function abrirGrafico({ motor }: AcoesGrafico): void {
     };
     caixaJanela.append(
       opcao(" Escala 1:1 (círculos redondos)", "proporcional"),
-      opcao(" Polar como antena (0° no topo, sentido horário)", "antena"),
+      opcao(" Polar com 0° no topo, sentido horário", "antena"),
     );
     const restaurar = document.createElement("button");
     restaurar.type = "button";

@@ -98,7 +98,7 @@ def test_exemplos_rodam_e_viram_funcoes():
     for nome, codigo in EXEMPLOS.items():
         r = executar(nome, codigo, s)
         assert r["ok"], r
-    assert "-76.05 dBm" in executar("friis", EXEMPLOS["friis"], s)["saida"]
+    assert "[2.0, 1.0]" in executar("bhaskara", EXEMPLOS["bhaskara"], s)["saida"]
     assert avaliar("fib(8)", Opcoes(), s).exato == "{0, 1, 1, 2, 3, 5, 8, 13}"
     assert float(avaliar("bissec(x^3 - 2, 0, 2)", Opcoes(), s).aproximado) == pytest.approx(
         2 ** (1 / 3)
@@ -169,7 +169,7 @@ def test_sessao_salva_programas():
     assert json.loads(api.importar_sessao_json(salvo)) == []  # "usa" roda de novo depois de R
     assert json.loads(api.avaliar_json("F"))["exato"] == "{0, 1, 1, 2}"
     lista = json.loads(api.programas_json())
-    assert {p["nome"] for p in lista["programas"]} == {"fibo", "usa"} and "friis" in lista[
+    assert {p["nome"] for p in lista["programas"]} == {"fibo", "usa"} and "bhaskara" in lista[
         "exemplos"
     ]
     assert json.loads(api.programa_apagar_json("usa"))["apagado"]

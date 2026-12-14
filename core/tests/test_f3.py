@@ -1,9 +1,4 @@
-"""F3 — Gráficos (função, paramétrica, polar, sequência, implícita, tabela) e
-antenas/arranjos.
-
-Os valores de antenas vêm de exemplos de livro (Balanis, Antenna Theory) ou de
-resultados clássicos fáceis de conferir à mão.
-"""
+"""F3 — Gráficos: função, paramétrica, polar, sequência, implícita e tabela."""
 
 import json
 import math
@@ -13,7 +8,6 @@ import pytest
 import sympy as sp
 
 from calceng import api
-from calceng.formulas import resolver
 from calceng.grafico import Traco, grafico, parametros, tabela
 from calceng.motor import Opcoes, avaliar
 from calceng.sessao import Sessao
@@ -29,132 +23,6 @@ def lista(expr) -> list[float]:
     r = avaliar(expr, Opcoes(digitos=15, modo="home"))
     assert r.ok, f"{expr}: {r.erro}"
     return [float(v) for v in r.aproximado.strip("{}").split(",")]
-
-
-# ---------------------------------------------------------------- antenas
-
-
-@pytest.mark.parametrize(
-    "expr, esperado, rel",
-    [
-        ("dipoler(0.5)", 73.08, 1e-3),  # Balanis: Rr ≈ 73 Ω
-        ("lin2db(10^(dipoled(0.5)/10))", 2.15, 2e-3),  # 1,64 → 2,15 dBi
-        ("10^(dipoled(0.5)/10)", 1.641, 1e-3),  # 4/Cin(2π), Cin(2π) = 2,4376
-        ("dipoler(1)", 199.1, 2e-3),  # dipolo de onda inteira: ≈ 199 Ω
-        ("10^(dipoled(1)/10)", 2.41, 2e-3),  # onda inteira: Fmax = 2, Q = Cin(4π)/2 → 2,41
-        ("monopoler(0.25)", 36.54, 1e-3),  # metade do dipolo de meia onda
-        ("monopoled(0.25) - dipoled(0.5)", 3.0103, 1e-4),
-        ("dipolerin(0.02)/(20*pi^2*0.02^2)", 1.0, 1e-3),  # dipolo curto: Rin = 20π²(l/λ)²
-        ("dipolerin(0.5) - dipoler(0.5)", 0.0, 1e-12),
-        ("loopr(0.1)", 20 * math.pi**2 * 1e-4, 1e-12),
-        ("loopr(0.1, 5)", 20 * math.pi**2 * 1e-4 * 25, 1e-12),
-        ("helixd(10, 1, 0.25)", 10 * math.log10(37.5), 1e-12),
-        ("helixzin(1)", 140, 1e-12),
-        ("aeff(0, c0)", 1 / (4 * math.pi), 1e-12),  # isotrópica em λ = 1 m
-        ("aeff2g(aeff(23, 3e9), 3e9)", 23, 1e-12),
-        ("dishgain(1, c0/0.01, 1)", 10 * math.log10((math.pi * 100) ** 2), 1e-12),
-        ("dkraus(pi/6, pi/6)", 10 * math.log10(41253 / 900), 1e-12),
-        ("farfield(1, c0)", 2, 1e-12),
-        ("plf(pi/4)", 10 * math.log10(2), 1e-12),
-    ],
-)  # fmt: skip
-def test_antenas(expr, esperado, rel):
-    assert num(expr) == pytest.approx(esperado, rel=rel), expr
-
-
-def test_patch_balanis_exemplo_14_1():
-    # f0 = 10 GHz, εr = 2,2, h = 0,1588 cm → W = 1,186 cm, εreff = 1,972, L = 0,906 cm
-    w, comprimento = lista("patch(10e9, 2.2, 0.1588e-2)")
-    assert w == pytest.approx(1.186e-2, rel=1e-3)
-    assert comprimento == pytest.approx(0.906e-2, rel=1e-3)
-    assert num("patcheps(1.186e-2, 0.1588e-2, 2.2)") == pytest.approx(1.972, rel=1e-3)
-
-
-def test_angulos_seguem_o_modo():
-    assert num("scanbeta(0.5, 60)", angulo="deg") == pytest.approx(-90)
-    assert num("scanbeta(0.5, pi/3)") == pytest.approx(-math.pi / 2)
-    assert num("dishhpbw(1, c0)", angulo="deg") == pytest.approx(70)
-    assert num("dkraus(30, 30)", angulo="deg") == pytest.approx(num("dkraus(pi/6, pi/6)"))
-    assert num("af(4, 0.5, 0, 90)", angulo="deg") == pytest.approx(1)
-    # o símbolo de grau funciona em qualquer modo
-    assert num("gratingd(60°)") == pytest.approx(2 / 3)
-
-
-# ---------------------------------------------------------------- arranjos
-
-
-def _af(pesos, psi):
-    pesos = np.asarray(pesos, float)
-    k = np.arange(len(pesos))
-    return np.abs(np.exp(1j * np.outer(psi, k)) @ pesos) / pesos.sum()
-
-
-def test_fator_de_arranjo_uniforme():
-    assert num("af(8, 0.5, 0, pi/2)") == 1  # broadside: máximo em θ = 90°
-    assert num("af(8, 0.5, 0, acos(1/4))") == pytest.approx(0, abs=1e-12)  # primeiro nulo
-    # af e afw com pesos iguais dão o mesmo padrão
-    for theta in (0.3, 1.0, 2.0):
-        assert num(f"afw({{1,1,1,1,1,1}}, 0.3, 0.4, {theta})") == pytest.approx(
-            num(f"af(6, 0.3, 0.4, {theta})"), rel=1e-12
-        )
-    # primeiro lóbulo secundário do uniforme: −13,26 dB para N grande
-    psi = np.linspace(2 * np.pi / 50 * 1.001, np.pi, 20000)
-    assert 20 * np.log10(_af(np.ones(50), psi).max()) == pytest.approx(-13.26, abs=0.02)
-
-
-def test_pesos_binomiais():
-    assert lista("binomw(5)") == [1, 4, 6, 4, 1]
-    assert lista("binomw(1)") == [1]
-
-
-@pytest.mark.parametrize("n, r_db", [(5, 20), (8, 30), (10, 26), (11, 40)])
-def test_dolph_chebyshev_lobulos_iguais(n, r_db):
-    pesos = lista(f"chebw({n}, {r_db})")
-    assert pesos[0] == pytest.approx(1) and pesos == pytest.approx(pesos[::-1])
-    x0 = math.cosh(math.acosh(10 ** (r_db / 20)) / (n - 1))
-    psi_nulo = 2 * math.acos(math.cos(math.pi / (2 * (n - 1))) / x0)
-    psi = np.linspace(psi_nulo, np.pi, 20000)
-    padrao = _af(pesos, psi) / _af(pesos, np.array([0.0]))[0]
-    assert 20 * np.log10(padrao.max()) == pytest.approx(-r_db, abs=1e-6)
-
-
-def test_diretividade_do_arranjo():
-    assert num("arrayd(10, 0.5)") == pytest.approx(10)  # D0 = N para d = λ/2
-    # aproximação 2Nd (broadside) para arranjo longo
-    assert 10 ** (num("arrayd(40, 0.3)") / 10) == pytest.approx(2 * 40 * 0.3, rel=0.03)
-    # endfire ordinário (β = −kd): aproximação 4Nd
-    assert 10 ** (num("arrayd(40, 0.2, -2*pi*0.2)") / 10) == pytest.approx(4 * 40 * 0.2, rel=0.05)
-    # HPBW: N = 10, d = λ/2 → ≈ 10,2°
-    assert num("arrayhpbw(10, 0.5)", angulo="deg") == pytest.approx(10.16, abs=0.01)
-    assert num("gratingd(pi/2)") == 1
-
-
-def test_erros_de_arranjo():
-    for expr, msg in [
-        ("af(2.5, 0.5, 0, 1)", "inteiro"),
-        ("afw(3, 0.5, 0, 1)", "lista"),
-        ("chebw(5, -3)", "positivo"),
-        ("dipolepat(L, 1)", "numérico"),
-    ]:
-        r = avaliar(expr, Opcoes())
-        assert not r.ok and msg in r.erro, expr
-
-
-@pytest.mark.parametrize(
-    "id_formula, valores, alvo, esperado",
-    [
-        ("aeff", {"G": "0", "f": "299792458"}, "Ae", 1 / (4 * math.pi)),
-        ("parabolica", {"G": "40", "D": "1.2", "f": "12G"}, "η", None),
-        ("fraunhofer", {"R": "2", "f": "299792458"}, "D", 1),
-        ("kraus", {"D": "10*log(41253/900)", "Θ1": "30"}, "Θ2", 30),
-    ],
-)
-def test_solve_antenas(id_formula, valores, alvo, esperado):
-    (s,) = resolver(id_formula, valores, alvo)
-    if esperado is not None:
-        assert float(s) == pytest.approx(esperado, rel=1e-12)
-    else:
-        assert 0 < float(s) < 1
 
 
 # ---------------------------------------------------------------- gráficos
@@ -190,7 +58,7 @@ def test_funcao_e_parametros():
 def test_parametros_ignoram_variaveis_da_sessao_e_funcoes():
     s = Sessao()
     avaliar("k := 3", Opcoes(), s)
-    t = [Traco("1", "funcao", "k*x + m + 2e3 + 3x2 + af(N, 0.5, 0, x)")]
+    t = [Traco("1", "funcao", "k*x + m + 2e3 + 3x2 + normpdf(x, N, 1)")]
     assert parametros(t, s) == ["m", "x2", "N"]
 
 
@@ -230,8 +98,8 @@ def test_parametrica():
 
 
 def test_polar_em_graus_e_em_db():
-    r = plot([{"id": "1", "tipo": "polar", "expr": "r = af(N, 0.5, 0, θ)", "db": True}],
-             {"piso_db": -30}, {"N": 8}, angulo="deg")  # fmt: skip
+    r = plot([{"id": "1", "tipo": "polar", "expr": "r = abs(sin(θ))", "db": True}],
+             {"piso_db": -30}, angulo="deg")  # fmt: skip
     c = curva(r)
     assert c["theta"][0] == 0 and c["theta"][-1] == 360
     k = c["theta"].index(90.0)

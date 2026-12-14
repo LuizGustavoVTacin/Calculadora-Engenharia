@@ -257,8 +257,8 @@ def _interpretar(texto: str, ns: dict, parametros: tuple[str, ...] = ()):
     return normalizar(valor)
 
 
-# Acima disso o simplify do SymPy pode levar minutos (ex.: msz0(msw(…)) com logs e
-# raízes aninhados); o valor aproximado continua exato, só a forma não é simplificada.
+# Acima disso o simplify do SymPy pode levar minutos (logs e raízes aninhados, com
+# coeficientes decimais); o valor aproximado continua exato, só a forma não é simplificada.
 _MAX_OPS_SIMPLIFICAR = 60
 
 

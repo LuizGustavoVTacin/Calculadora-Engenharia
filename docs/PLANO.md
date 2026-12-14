@@ -1,5 +1,42 @@
 # Plano de execução
 
+## Divisão do projeto (dezembro de 2026)
+
+O projeto foi dividido em dois:
+
+- **Calculadora de Engenharia** (este repositório): motor CAS, cálculo, matrizes, polinômios,
+  EDOs, transformadas, cálculo vetorial, triângulos, estatística e inferência, distribuições,
+  finanças, gráficos, planilha, geometria dinâmica e programas Python. O Solve passou a ter
+  fórmulas gerais (eletricidade básica, geometria, física, juros).
+- **simulador-rf** (`D:\Codigos\simulador-rf`, clone deste histórico): conversões de RF, linhas
+  de transmissão, antenas e arranjos, carta de Smith, parâmetros S, Touchstone, guias de onda,
+  enlace/propagação e ruído. É lá que essa parte continua evoluindo, como simulador.
+
+Saíram daqui os módulos `funcoes/{rf, linhas, antenas, enlace, ruido, redes, guias}.py`,
+`microondas.py`, o painel de micro-ondas, os modelos de antena dos gráficos, a página RF do
+teclado e as constantes `eta0`, `T0` e `Rearth`. O motor é o mesmo nos dois projetos (cópia, não
+dependência compartilhada). O que segue abaixo é o plano original: as partes sobre telecom,
+antenas e micro-ondas (F2, F3, F4) ficam como histórico e valem para o simulador-rf.
+
+## Rodada de dezembro de 2026 (depois da divisão)
+
+- **Teclado virtual** refeito: lugar fixo ao lado do histórico em tela larga, bloco numérico e
+  linha de edição sempre visíveis, páginas f(x), Cálc, Álg, Estat, Prob e abc, linha de dica com
+  a sintaxe, repetição ao segurar ⌫ ◀ ▶.
+- **Cálculo** (`funcoes/calculo.py`): Taylor, tangente/normal, limites laterais, derivada
+  implícita, pontos críticos e de inflexão, mínimo/máximo em intervalo, curvatura, comprimento de
+  arco, valor médio, área entre curvas, volumes e área de revolução, integrais dupla e tripla,
+  convolução, integração numérica, Riemann/trapézios/Simpson, Newton, derivada direcional,
+  hessiana, plano tangente, pontos críticos de f(x, y) e série de Fourier.
+- **Probabilidade e estatística** (`funcoes/probabilidade.py`, `distribuicoes.py`): contagem,
+  Bayes, variável aleatória discreta, números aleatórios com semente, distribuições gama, beta,
+  Weibull, lognormal, hipergeométrica e binomial negativa (também no painel de probabilidades),
+  mais medidas descritivas, teste t pareado, ANOVA de um fator, testes de variância, correlação
+  e normalidade (Jarque-Bera) e tamanho de amostra.
+- **Geometria**: criação de objetos por coordenadas digitadas (pontos, segmentos, retas,
+  círculos por centro e raio, polígonos, equações de reta e de círculo), edição das coordenadas
+  na janela Álgebra e botão Enquadrar.
+
 ## Premissas
 
 - **Custo zero:** só ferramentas e bibliotecas gratuitas e de código aberto. Sem lojas pagas: a

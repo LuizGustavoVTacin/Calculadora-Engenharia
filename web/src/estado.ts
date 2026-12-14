@@ -12,6 +12,7 @@ export interface Config {
   entrada: ModoEntrada;
   vista: Vista;
   teclado: boolean;
+  versao?: number;
 }
 
 const PADRAO: Config = {
@@ -22,7 +23,8 @@ const PADRAO: Config = {
   complexo: "ret",
   entrada: "alg",
   vista: "cas",
-  teclado: window.matchMedia("(max-width: 720px)").matches,
+  teclado: true,
+  versao: 2,
 };
 
 const PREFIXO = "calceng.";
@@ -46,6 +48,11 @@ function gravar(chave: string, valor: unknown): void {
 }
 
 export const config: Config = { ...PADRAO, ...ler<Partial<Config>>("config", {}) };
+if (ler<Partial<Config>>("config", {}).versao !== PADRAO.versao) {
+  // versão 2: o teclado ganhou lugar fixo (ao lado do histórico) e passa a vir aberto
+  config.teclado = true;
+  config.versao = PADRAO.versao;
+}
 
 export function salvarConfig(): void {
   gravar("config", config);
@@ -113,15 +120,6 @@ export function estadoGrafico(): unknown {
 
 export function salvarEstadoGrafico(valor: unknown): void {
   gravar("grafico", valor);
-}
-
-/** Carta de Smith, arquivo Touchstone e amplificador do painel de micro-ondas. */
-export function estadoRedes(): unknown {
-  return ler<unknown>("redes", {});
-}
-
-export function salvarEstadoRedes(valor: unknown): void {
-  gravar("redes", valor);
 }
 
 /** Dados e escolhas do painel de estatística. */

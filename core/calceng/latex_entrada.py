@@ -162,7 +162,7 @@ class _Conversor:
         return " ".join(saida)
 
     def _nomes_ou_produto(self, run: str) -> str:
-        """'dbm2w' → dbm2w (conhecido); 'xy' → x*y; 'R_L' → R_L; 'x2' → x*2."""
+        """'normcdf' → normcdf (conhecido); 'xy' → x*y; 'R_L' → R_L; 'x2' → x*2."""
         pedacos: list[str] = []
         k = 0
         while k < len(run):

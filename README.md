@@ -1,10 +1,12 @@
 # Calculadora de Engenharia
 
-Calculadora de engenharia completa, inspirada nas capacidades da HP Prime, com foco em
-**telecomunicações e antenas**. Funciona **100% offline** e só usa ferramentas gratuitas e de
-código aberto.
+Calculadora de engenharia completa, inspirada nas capacidades da HP Prime: CAS, cálculo,
+álgebra linear, estatística e probabilidade, finanças, gráficos, planilha, geometria dinâmica e
+programas em Python. Funciona **100% offline** e só usa ferramentas gratuitas e de código aberto.
 
-> Estado: **F9 – Celular, APK e instalador Windows** concluída (todas as fases do plano). Veja o [plano de execução](docs/PLANO.md).
+> As ferramentas de RF, antenas, linhas de transmissão, carta de Smith, guias de onda, enlace e
+> ruído saíram daqui e viraram o projeto irmão **simulador-rf** (`D:\Codigos\simulador-rf`).
+> Veja o [plano de execução](docs/PLANO.md).
 
 ## Arquitetura
 
@@ -85,13 +87,27 @@ resultado exato). Cada uma tem seu histórico; variáveis e funções são compa
 **Modos de entrada:** *ALG* (texto), *TXT* (fórmula como no livro, com MathLive) e *RPN* (pilha,
 como nas HP: `2` ENTER `3` `+`).
 
+**Teclado virtual** (botão ⌨): em tela larga fica ao lado do histórico, com o bloco numérico e a
+linha de edição (◀ ▶ Ans ⌫ AC; segurar repete) sempre no mesmo lugar e, acima, uma grade que troca
+de página: *f(x)*, *Cálc*, *Álg*, *Estat*, *Prob* e *abc*. No celular fica embaixo da entrada e a
+aba *123* alterna entre números e funções. Cada tecla de função já entra com os argumentos usuais
+(`taylor(|, x, 0, 5)`) e a linha de dica mostra a sintaxe completa.
+
 | Sintaxe | Exemplo |
 |---|---|
 | Variável / função | `R := 50`, `f(x) := x^2 + 1`, `2.4e9 ▶ f0`, `purge(R)` |
 | Último resultado | `Ans * 2` |
 | Equações | `solve(x^2 - 5x + 6 = 0, x)`, `solve({x + y = 3, x - y = 1}, {x, y})` |
 | Cálculo | `diff(sin(x)^2, x)`, `integrate(x*sin(x), x, 0, pi)`, `sum(1/k^2, k, 1, oo)` |
-| Listas (elemento a elemento) | `{1, 2, 3} * 2`, `w2dbm({0.001, 1, 10})`, `seq(k^2, k, 1, 5)` |
+| Séries, retas e extremos | `taylor(exp(x), x, 0, 4)`, `tangent(x^2, x, 1)`, `normalline`, `diffat(f, x, a, n)`, `limitl`/`limitr`, `implicitdiff(x^2 + y^2 = 25, x, y)`, `critpoints(x^3 - 3x, x)` ([x, f(x), tipo]), `inflection`, `fmin(f, x, a, b)`, `fmax`, `curvature` |
+| Aplicações da integral | `arclen(x^2, x, 0, 1)`, `avgvalue`, `areabetween(f, g, x, a, b)`, `volrev` (discos), `volshell` (cascas), `surfrev`, `dblint(x*y, x, 0, y, y, 0, 1)`, `tplint`, `convolve(f, g, t)`, `fourierseries(x, x, 3)` |
+| Métodos numéricos | `nint(exp(-x^2), x, 0, 2)`, `riemann(f, x, a, b, n)`, `trapz`, `simpson`, `newton(x^2 - 2, x, 1, 5)` |
+| Várias variáveis | `dirderiv(x^2*y, [x, y], [1, 2], [3, 4])`, `hessian`, `tangentplane`, `critpoints2(x^3 - 3x + y^2, [x, y])` |
+| Contagem e probabilidade | `comb(5, 2)`, `perm`, `permrep({3, 2, 1})`, `combrep`, `bayes({0.01, 0.99}, {0.95, 0.05})`, `totalprob`, `expect({xi}, {pi})`, `rvvar`, `rvstd`, `punion`, `rand()`, `randint(1, 6, 10)`, `randnorm`, `randsample`, `shuffle`, `randseed(42)` |
+| Mais distribuições | `unifcdf`, `gammacdf(x, k, θ)`, `betacdf`, `weibullcdf(x, k, λ)`, `logncdf`, `hypgeopdf(k, N, K, n)`, `nbinpdf(k, r, p)` (cada uma com pdf/cdf e, nas contínuas, inversa), `binominv`, `poissinv`, `rayleighinv` |
+| Mais estatística | `gmean`, `hmean`, `rms`, `range`, `cv`, `mad`, `sem`, `fivenum`, `outliers`, `trimmean`, `percentile`, `percentrank`, `cumsum`, `deltalist`, `standardize`, `freqtable`, `histcounts`, `movavg`, `ranks`, `spearman` |
+| Mais testes | `ttestpaired(L1, L2)`, `anova1(L1, L2, L3)`, `vartest1`, `ftest2`, `varint1`, `corrtest(X, Y)`, `jbtest` (normalidade), `nmean(σ, E, conf)`, `nprop` (tamanho de amostra) |
+| Listas (elemento a elemento) | `{1, 2, 3} * 2`, `normcdf({0, 1, 2})`, `seq(k^2, k, 1, 5)` |
 | Matrizes | `[[1, 2], [3, 4]]^-1`, `det(M)`, `rref(M)`, `rank(M)`, `eigvals(M)`, `eigvects(M)` ({P, D}), `charpoly(M, x)`, `nullspace(M)`, `lu(M)`, `qr(M)`, `chol(M)`, `svd(M)`, `cond(M)`, `expm(M)`, `kron(A, B)` |
 | Vetores e sistemas | `norm([3, 4])`, `dot(u, v)`, `cross(u, v)`, `linsys([[1, 1], [1, -1]], [3, 1])` (infinitas soluções viram parâmetros τ0, τ1…) |
 | Polinômios | `proot({1, -3, 2})`, `pcoeff({1, 2})`, `polyval({1, -3, 2}, 5)`, `coeffs(2x^3 - x + 5, x)`, `roots(p, x)`, `factor(p)`, `apart(1/(x^2 - 1), x)`, `quo`, `rem`, `gcd`, `lcm` |
@@ -112,21 +128,11 @@ como nas HP: `2` ENTER `3` `+`).
 | Complexos | `(1 + 2j)(3 - j)`, `10∠45°`, `abs(3 + 4i)`, `arg(i)` |
 | Ângulos | `sin(30°)` funciona em qualquer modo |
 | Números | `round(pi, 3)`, `round(1234, -2)` |
-| RF | `dbm2w(30)`, `dbm2dbuv(-60)`, `vswr2gamma(1.5)`, `zl2gamma(75, 50)`, `skindepth(1e9, 5.8e7)` |
-| Linhas | `zin(100, 50, 1/8)`, `qwt(50, 100)`, `msw(50, 1.6, 4.4)`, `slz0(0.2, 0.32, 2.2)`, `cpwz0(1, 0.5, 1.6, 4.4)`, `lmatch(200 - 100i, 100)` |
-| Enlace | `fspl(1000, 2.4e9)`, `friis(20, 12, 3, 1000, 2.4e9)`, `fresnel(1, 5e3, 5e3, 2.4e9)`, `hata(900, 30, 1.5, 2)`, `rainatt(50, 12)` |
-| Ruído | `ktb(1e6)`, `nf2t(3)`, `friisnf({1, 10}, {20, 0})`, `sensitivity(5, 1e6, 10)`, `shannon(20e6, 15)` |
-| Constantes | `c0`, `mu0`, `eps0`, `eta0`, `kB`, `qe`, `T0` (290 K), `Rearth` |
-| Antenas | `dipoler(0.5)`, `dipolerin(0.1)`, `dipoled(0.5)`, `monopoler(0.25)`, `loopr(0.1)`, `patch(10e9, 2.2, 1.588e-3)`, `helixd(10, 1, 0.25)`, `dishgain(1.2, 12e9)`, `aeff(20, 10e9)`, `dkraus(30°, 30°)`, `farfield(1.2, 12e9)`, `plf(45°)` |
-| Arranjos | `af(8, 0.5, 0, pi/2)`, `afw(chebw(10, 26), 0.5, 0, θ)`, `binomw(5)`, `chebw(10, 26)`, `scanbeta(0.5, 60°)`, `gratingd(60°)`, `arrayd(10, 0.5)`, `arrayhpbw(10, 0.5)` |
-| Redes (S, Z, Y, ABCD, T) | `s2z(S)`, `z2s(Z)`, `s2y(S)`, `s2abcd(S)`, `abcd2s(abcdseries(20) * abcdtl(50, pi/2))`, `s2t(S)`, `abcdshunt(1/100)` |
-| Amplificadores | `rollett(S)`, `stabmu(S)`, `sdelta(S)`, `gmax(S)`, `conjmatch(S)`, `gtrans(S, ΓS, ΓL)`, `gammain(S, ΓL)`, `stabcircin(S)`, `stabcircout(S)` |
-| Casamento | `stubmatch(60 - 80i, 50)` (toco em paralelo: d, toco aberto e em curto, em λ) |
-| Guias de onda | `wgfc(22.86e-3, 10.16e-3, 1, 0)`, `wgbeta`, `wglambdag`, `wgzte`, `wgztm`, `wgalphac`, `wgalphad`, `wgmodes(a, b, fmax)`, `cwfcte(a, 1, 1)`, `cwfctm(a, 0, 1)` |
+| Constantes | `c0`, `mu0`, `eps0`, `kB`, `qe` |
 
-O botão **Fx** abre o **Solve**: escolha uma fórmula (Friis, FSPL, EIRP, Fresnel, horizonte,
-λ, VSWR, perda de retorno, efeito pelicular, λ/4, coaxial, área efetiva, refletor parabólico,
-campo distante, diretividade por larguras de feixe, kTB, Te, sensibilidade, Eb/N0, Shannon), preencha todas as variáveis menos uma (ou marque a incógnita) e resolva. Os campos
+O botão **Fx** abre o **Solve**: escolha uma fórmula (lei de Ohm, potência, divisor de tensão,
+reatâncias, ressonância LC, carga RC, áreas e volumes, Pitágoras, movimento uniformemente variado,
+energia cinética, gás ideal, juros compostos), preencha todas as variáveis menos uma (ou marque a incógnita) e resolva. Os campos
 aceitam prefixos SI (`2.4G`, `47p`, `10k`) e expressões com suas variáveis. A solução vai para o
 histórico e pode ser guardada como variável.
 
@@ -135,23 +141,9 @@ paramétrica `x(t), y(t)`, uma polar `r(θ)` (em escala linear ou em dB, normali
 uma sequência `u(n)` (explícita, ou recursiva com `u(n-1)`, `u(n-2)` e termos iniciais) ou uma
 relação em x e y: `x^2 + y^2 < 4` pinta a região e `x^2 + y^2 = 4` traça a curva. Nomes sem
 valor (`a*sin(b*x)`) viram **sliders**. Zoom e arraste recalculam as curvas na nova janela, e a
-visão **Tabela** lista os valores de cada traço. Os **modelos** prontos incluem padrões de
-dipolo e de arranjos (uniforme, binomial, Dolph-Chebyshev e varredura do feixe). Ângulos seguem a
-unidade da calculadora; com "polar como antena", 0° fica no topo.
-
-O botão **S** abre o painel de **micro-ondas**:
-- *Carta de Smith*: cargas (em Ω ou como Γ, aceitando variáveis e prefixos SI) com Γ, VSWR,
-  perda de retorno, círculo de VSWR constante e as duas soluções de casamento com toco em
-  paralelo.
-- *Touchstone*: abre arquivos `.s1p`, `.s2p`, … (versões 1.x e 2.0; S, Y ou Z; RI, MA ou DB),
-  lidos no próprio aparelho. Mostra |Sij| em dB × frequência, a carta de Smith dos parâmetros de
-  reflexão e, nos quadripolos, a estabilidade (K e μ) e o ganho máximo em cada frequência.
-- *Amplificador*: com os parâmetros S do transistor (digitados ou trazidos do Touchstone),
-  mostra a estabilidade, o MAG/MSG, o casamento conjugado simultâneo (ΓS, ΓL) e os círculos de
-  estabilidade na carta de Smith.
-
-Nas expressões, matrizes S usam a sintaxe `[[S11, S12], [S21, S22]]`, com polares se quiser:
-`S := [[0.72∠-116°, 0.03∠57°], [2.6∠76°, 0.73∠-54°]]`, depois `rollett(S)` ou `conjmatch(S)`.
+visão **Tabela** lista os valores de cada traço. Há **modelos** prontos (senoide, Lissajous,
+rosácea, Fibonacci, região entre curvas). Ângulos seguem a unidade da calculadora; a polar pode
+ficar com 0° no topo e sentido horário.
 
 O botão **x̄** abre o painel de **estatística**:
 - *1 variável*: resumo (média, desvios, quartis, assimetria…), histograma e box plot, com
@@ -195,10 +187,18 @@ equações e medidas, e o botão → de cada linha guarda o objeto na calculador
 reta e círculo como expressão igual a zero, medidas como número). Roda do mouse dá zoom; arrastar o
 fundo desloca a vista; Ctrl+Z desfaz.
 
+A linha **Criar por coordenadas** cria os objetos sem clicar: escolha o tipo e digite, por exemplo,
+`(2, 3)` ou `P = (2, 3)` (ponto), `(0, 0) (3, 4)` ou `A B` (segmento, reta…), `(1, 2) 3` (círculo
+por centro e raio), `(0, 0) (4, 0) (4, 3)` (polígono) ou uma equação: `y = 2x + 1`,
+`3x + 2y = 6`, `(x − 1)² + (y + 2)² = 9`. Aceita contas simples (`(sqrt(2), 1/2)`, `(2 pi, 0)`) e
+vírgula decimal com ponto e vírgula entre as coordenadas (`(2,5; 3)`). Na janela Álgebra, o botão
+✎ abre os campos para digitar as coordenadas de um ponto livre ou o raio de um círculo; o que
+depende dele acompanha. **Enquadrar** ajusta a vista para mostrar toda a construção.
+
 O botão **Py** abre o editor de **programas Python**. As funções públicas de um programa viram
 funções da calculadora ao clicar em **Executar** (Ctrl+Enter); `print` aparece na saída e erros
 apontam a linha. Os programas usam SymPy, `math`, NumPy, as funções do catálogo, as constantes,
-`calc("expressão")` e `valor("R")`, e ficam salvos com a sessão. Há exemplos (Friis, bissecção,
+`calc("expressão")` e `valor("R")`, e ficam salvos com a sessão. Há exemplos (Bhaskara, bissecção,
 Fibonacci). Um laço sem fim é interrompido em 30 s sem travar a interface.
 
 O botão **Cat** abre o catálogo com todos os comandos, descrição e exemplo. Em **⚙** ficam o

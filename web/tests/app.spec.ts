@@ -73,7 +73,7 @@ test("formato de engenharia e forma polar", async ({ page }) => {
   await page.locator("#painel-config .fechar").click();
   await expect(page.locator("#info-formato")).toHaveText("Eng. 2 · r∠θ");
 
-  await expect(await calcular(page, "dbm2w(-30)")).toHaveAttribute("data-aproximado", "1.00e-6");
+  await expect(await calcular(page, "1/10^6")).toHaveAttribute("data-aproximado", "1.00e-6");
   await expect(await calcular(page, "1 + i")).toHaveAttribute("data-aproximado", "1.41∠45.00");
 });
 
@@ -89,13 +89,12 @@ test("modo RPN", async ({ page }) => {
   await campo.press("+"); // operador com número digitado: empilha e soma
   await expect(nivel1).toHaveAttribute("data-exato", "5");
 
-  await page.locator("#alternar-teclado").click();
+  // o teclado já vem aberto ao lado do histórico, com números e funções à vista
   await page.locator(".teclado-abas button", { hasText: "f(x)" }).click();
   await page.locator(".tecla", { hasText: "√" }).click();
   await expect(nivel1).toHaveAttribute("data-exato", "sqrt(5)");
 
   await page.locator(".tecla", { hasText: "ENTER" }).click(); // duplica
-  await page.locator(".teclado-abas button", { hasText: "123" }).click();
   await page.locator(".tecla", { hasText: "×" }).click();
   await expect(nivel1).toHaveAttribute("data-exato", "5");
 
@@ -122,7 +121,6 @@ test("modo Textbook (MathLive) sem acessar a internet", async ({ page }) => {
   await expect(item.locator(".item-entrada")).toHaveText("((1)/(2)) + ((1)/(3))");
 
   // teclado virtual inserindo um modelo com campo a preencher
-  await page.locator("#alternar-teclado").click();
   await page.locator(".teclado-abas button", { hasText: "f(x)" }).click();
   await page.locator(".tecla", { hasText: "√" }).click();
   await page.keyboard.type("16");
@@ -143,11 +141,11 @@ test("modo Textbook (MathLive) sem acessar a internet", async ({ page }) => {
 test("catálogo: buscar e executar um exemplo", async ({ page }) => {
   await abrir(page);
   await page.locator("#abrir-catalogo").click();
-  await page.locator("#painel-catalogo .busca").fill("dBm");
+  await page.locator("#painel-catalogo .busca").fill("zscore");
   const itens = page.locator("#painel-catalogo .lista-catalogo li");
-  await expect(itens.first()).toContainText("dbm2w");
+  await expect(itens.first()).toContainText("zscore");
   await itens.first().locator(".cat-exemplo").click();
-  await expect(page.locator(".item").last()).toHaveAttribute("data-exato", "1");
+  await expect(page.locator(".item").last()).toHaveAttribute("data-exato", "3/2");
 });
 
 test("trocar de modo mostra só a tela certa", async ({ page }) => {
@@ -160,40 +158,34 @@ test("trocar de modo mostra só a tela certa", async ({ page }) => {
   await expect(page.locator("#historico")).toBeVisible();
 });
 
-test("Solve: Friis para qualquer variável", async ({ page }) => {
+test("Solve: divisor de tensão para qualquer variável", async ({ page }) => {
   const externas = await abrir(page);
   await page.locator("#abrir-solve").click();
   const painel = page.locator("#painel-solve");
-  await painel.locator('select[name="formula"]').selectOption("friis");
-  for (const [nome, valor] of [["Pt", "20"], ["Gt", "12"], ["Gr", "3"], ["d", "1k"], ["f", "2.4G"]]) {
+  await painel.locator('select[name="formula"]').selectOption("divisor");
+  for (const [nome, valor] of [["Vi", "12"], ["R1", "10k"], ["R2", "10k"]]) {
     await painel.locator(`input[name="${nome}"]`).fill(valor);
   }
   await painel.locator("button", { hasText: "Resolver" }).click();
   const solucao = painel.locator(".solve-solucao").first();
-  await expect(solucao).toHaveAttribute("data-valor", /^-65\.0520080/);
-  await expect(painel.locator('input[name="Pr"]')).toHaveValue(/^-65\.0520080/);
+  await expect(solucao).toHaveAttribute("data-valor", /^6(\.0*)?$/);
+  await expect(painel.locator('input[name="Vo"]')).toHaveValue(/^6(\.0*)?$/);
 
-  // agora resolve para a distância: marca d como incógnita (o valor dela é ignorado)
-  await painel.locator('tr[data-variavel="d"] input[type="radio"]').check();
+  // agora resolve para R1: marca R1 como incógnita (o valor dele é ignorado)
+  await painel.locator('input[name="Vo"]').fill("3");
+  await painel.locator('tr[data-variavel="R1"] input[type="radio"]').check();
   await painel.locator("button", { hasText: "Resolver" }).click();
-  await expect(painel.locator(".solve-solucao").first()).toHaveAttribute("data-valor", /^(999\.99999|1000)/);
+  await expect(painel.locator(".solve-solucao").first()).toHaveAttribute("data-valor", /^(29999\.999|30000)/);
 
-  await painel.locator(".solve-solucao button", { hasText: "Guardar em d" }).click();
+  await painel.locator(".solve-solucao button", { hasText: "Guardar em R1" }).click();
   await expect(painel.locator(".solve-solucao button", { hasText: "Guardado" })).toBeVisible();
   await painel.locator(".fechar").click();
 
   // a solução entrou no histórico e a variável pode ser usada
-  await expect(page.locator(".item").last()).toContainText(/^Solve Equação de Friis.*: d/);
-  const r = await calcular(page, "round(d)");
-  await expect(r).toHaveAttribute("data-exato", "1000");
+  await expect(page.locator(".item").last()).toContainText(/^Solve Divisor de tensão.*: R1/);
+  const r = await calcular(page, "round(R1)");
+  await expect(r).toHaveAttribute("data-exato", "30000");
   expect(externas).toEqual([]);
-});
-
-test("funções de RF no modo algébrico", async ({ page }) => {
-  await abrir(page);
-  await expect(await calcular(page, "zin(100, 50, 1/4)")).toHaveAttribute("data-exato", "25");
-  await expect(await calcular(page, "round(hata(900, 30, 1.5, 1), 1)")).toHaveAttribute("data-aproximado", "126.4");
-  await expect(await calcular(page, "vswr2gamma(2)")).toHaveAttribute("data-exato", "1/3");
 });
 
 test("RPN: digitar rápido não perde nem reordena valores", async ({ page }) => {
@@ -216,8 +208,8 @@ test("Solve: captura de tela", async ({ page }) => {
   await abrir(page);
   await page.locator("#abrir-solve").click();
   const painel = page.locator("#painel-solve");
-  await painel.locator('select[name="formula"]').selectOption("fresnel");
-  for (const [nome, valor] of [["n", "1"], ["d1", "5k"], ["d2", "5k"], ["f", "2.4G"]]) {
+  await painel.locator('select[name="formula"]').selectOption("ressonancia");
+  for (const [nome, valor] of [["L", "10m"], ["C", "100n"]]) {
     await painel.locator(`input[name="${nome}"]`).fill(valor);
   }
   await painel.locator("button", { hasText: "Resolver" }).click();
@@ -267,22 +259,22 @@ test("Gráficos: função, erro por traço, tabela e sliders", async ({ page }) 
   expect(externas).toEqual([]);
 });
 
-test("Gráficos: modelo de arranjo em polar (dB), sequência e região", async ({ page }) => {
+test("Gráficos: modelo polar, sequência e região", async ({ page }) => {
   const externas = await abrir(page);
   await page.evaluate(() => localStorage.removeItem("calceng.grafico"));
   await page.locator("#abrir-grafico").click();
   const painel = page.locator("#painel-grafico");
   const plot = painel.locator(".plot");
 
-  await painel.locator("select.modelos").selectOption({ label: "Dolph-Chebyshev × uniforme (dB)" });
-  await expect(plot.locator(".polarlayer .trace")).toHaveCount(2);
-  for (const nome of ["N", "R", "d", "β"]) await expect(painel.locator(`.slider[data-nome="${nome}"]`)).toBeVisible();
+  await painel.locator("select.modelos").selectOption({ label: "Rosácea r = cos(k·θ)" });
+  await expect(plot.locator(".polarlayer .trace")).toHaveCount(1);
+  await expect(painel.locator('.slider[data-nome="k"]')).toBeVisible();
   await expect(painel.locator(".traco-erro:not(:empty)")).toHaveCount(0);
-  const valorN = painel.locator('.slider[data-nome="N"] .slider-valor');
-  await valorN.fill("16");
-  await valorN.dispatchEvent("change");
+  const valorK = painel.locator('.slider[data-nome="k"] .slider-valor');
+  await valorK.fill("6");
+  await valorK.dispatchEvent("change");
   await expect(painel.locator(".grafico-status")).toHaveText("");
-  await page.screenshot({ path: "test-results/grafico-arranjo.png" });
+  await page.screenshot({ path: "test-results/grafico-polar.png" });
 
   await painel.locator("select.modelos").selectOption({ label: "Fibonacci" });
   await expect(plot.locator(".scatterlayer .trace")).toHaveCount(1);
@@ -292,69 +284,6 @@ test("Gráficos: modelo de arranjo em polar (dB), sequência e região", async (
   await expect(plot.locator(".heatmaplayer image, .imagelayer image")).toHaveCount(2);
   await expect(plot.locator(".contourlayer .contourlevel path").first()).toBeAttached();
   await page.screenshot({ path: "test-results/grafico-regiao.png" });
-  expect(externas).toEqual([]);
-});
-
-// Quadripolo de teste em Touchstone 1.1 (ordem 11 21 12 22), com bloco de ruído no fim.
-const S2P = `! FET de teste
-# GHz S MA R 50
-2 0.80 -90 3.10 110 0.04 40 0.75 -45
-4 0.72 -116 2.60 76 0.03 57 0.73 -54
-6 0.65 -140 2.10 50 0.03 60 0.70 -70
-! dados de ruído
-2 0.5 0.6 60 0.3
-4 0.7 0.5 120 0.25
-`;
-
-test("Micro-ondas: Smith, Touchstone e amplificador", async ({ page }) => {
-  const externas = await abrir(page);
-  await page.evaluate(() => localStorage.removeItem("calceng.redes"));
-  await page.locator("#abrir-redes").click();
-  const painel = page.locator("#painel-redes");
-
-  // carta de Smith: carga padrão 60 − j80 Ω
-  const p1 = painel.locator('.traco[data-id="1"]');
-  await expect(p1.locator(".tabela-resultado")).toContainText("1.2 − 1.6j");
-  await expect(p1.locator(".tabela-tocos tr")).toHaveCount(3); // cabeçalho + 2 soluções
-  await expect(painel.locator(".plot .main-svg").first()).toBeAttached();
-  await p1.locator('input[name="valor"]').fill("50");
-  await expect(p1.locator(".tabela-resultado")).toContainText("VSWR1");
-  await p1.locator('input[name="valor"]').fill("x x");
-  await expect(p1.locator(".traco-erro")).toContainText("Erro");
-
-  // Touchstone lido no aparelho
-  await painel.locator('[data-aba="touchstone"]').click();
-  await painel.locator('input[name="arquivo"]').setInputFiles({
-    name: "fet.s2p", mimeType: "text/plain", buffer: Buffer.from(S2P),
-  }); // prettier-ignore
-  await expect(painel.locator(".ts-info")).toContainText("2 a 6 GHz");
-  await expect(painel.locator(".plot")).toHaveCount(3);
-  await painel.locator('input[name="frequencia"]').fill("1");
-  await expect(painel.locator(".ts-frequencia output")).toHaveText("4 GHz");
-  await expect(painel.locator(".ts-frequencia")).toContainText("MAG");
-
-  // leva os parâmetros de 4 GHz (Pozar, exemplo 12.3) ao amplificador
-  await painel.locator("button", { hasText: "Projetar amplificador" }).click();
-  await expect(painel.locator('input[name="s21"]')).toHaveValue("2.6∠76°");
-  await expect(painel.locator(".amp-veredito")).toContainText("Incondicionalmente estável");
-  await expect(painel.locator(".amp-resultado")).toContainText("MAG (ganho máximo disponível)16.71019");
-  await page.screenshot({ path: "test-results/amplificador.png" });
-
-  // transistor potencialmente instável (Pozar, exemplo 12.2)
-  for (const [p, v] of [["s11", "0.869∠-159°"], ["s12", "0.031∠-9°"], ["s21", "4.25∠61°"], ["s22", "0.507∠-117°"]]) {
-    await painel.locator(`input[name="${p}"]`).fill(v);
-  }
-  await expect(painel.locator(".amp-veredito")).toContainText("Potencialmente instável");
-  await expect(painel.locator(".amp-resultado")).toContainText("MSG");
-  await page.screenshot({ path: "test-results/amplificador-instavel.png" });
-
-  // ao reabrir, volta na mesma aba com o mesmo arquivo
-  await painel.locator(".fechar").click();
-  await page.locator("#abrir-redes").click();
-  await expect(painel.locator('[data-aba="amplificador"]')).toHaveAttribute("aria-selected", "true");
-  await painel.locator('[data-aba="touchstone"]').click();
-  await expect(painel.locator(".ts-info")).toContainText("fet.s2p");
-  await page.screenshot({ path: "test-results/touchstone.png" });
   expect(externas).toEqual([]);
 });
 
@@ -439,6 +368,15 @@ test("Estatística: 1 e 2 variáveis, inferência e probabilidades", async ({ pa
   await dlg.locator("select[name=modo]").selectOption("menor");
   await dlg.locator("input[name=b]").fill("3");
   await expect(dlg.locator(".est-probabilidade")).toHaveText("P(X ≤ 3) = 0.171875");
+
+  // distribuições novas: Weibull (1 − e^(−1)) e hipergeométrica
+  await dlg.locator("select[name=distribuicao]").selectOption("weibull");
+  await dlg.locator("input[name=param0]").fill("2");
+  await dlg.locator("input[name=b]").fill("1");
+  await expect(dlg.locator(".est-probabilidade")).toHaveText("P(X ≤ 1) = 0.632120558829");
+  await dlg.locator("select[name=distribuicao]").selectOption("hipergeometrica");
+  await expect(dlg.locator(".est-probabilidade")).toHaveText("P(X ≤ 1) = 0.741899979233");
+  await dlg.locator("select[name=distribuicao]").selectOption("binomial");
 
   // erro aparece no status, sem quebrar o painel
   await dlg.locator("input[name=param1]").fill("2");
@@ -567,8 +505,116 @@ test("Geometria: pontos, segmento, arrastar e guardar na calculadora", async ({ 
   await page.mouse.click(cx - 100, cy);
   await page.mouse.click(cx + 100, cy);
   await expect(lista).toContainText("b: x = 0");
-  await lista.locator("li").first().locator("button").click();
+  await lista.locator("li").first().getByRole("button", { name: "→" }).click();
   await expect(dlg.locator(".geo-dica")).toContainText("A := [[-2], [0]]");
+  expect(externas).toEqual([]);
+});
+
+test("Geometria: criar objetos digitando as coordenadas", async ({ page }) => {
+  const externas = await abrir(page);
+  await page.locator("#abrir-geometria").click();
+  const dlg = page.locator("#painel-geometria");
+  await dlg.getByRole("button", { name: "Limpar" }).click();
+  const modelo = dlg.locator("#geo-modelo");
+  const campo = dlg.locator("#geo-coordenadas");
+  const lista = dlg.locator(".geo-lista");
+  const criar = async (tipo: string, texto: string) => {
+    await modelo.selectOption(tipo);
+    await campo.fill(texto);
+    await campo.press("Enter");
+  };
+
+  await criar("ponto", "(1.5, -2)");
+  await expect(lista).toContainText("A = (1.5, −2)");
+  await criar("ponto", "P = (sqrt(2), 1/2)");
+  await expect(lista).toContainText("P = (1.4142, 0.5)");
+  await criar("segmento", "(0, 0) (3, 4)");
+  await expect(lista).toContainText("a = 5 (segmento BC)");
+  await criar("circulo_r", "(1, 2) 3");
+  await expect(lista).toContainText("(x − 1)² + (y − 2)² = 9  (r = 3)");
+  await criar("poligono", "(0, 0) (4, 0) (4, 3)");
+  await expect(lista).toContainText("área = 6, perímetro = 12");
+  await criar("distancia", "A P");
+  await expect(lista).toContainText("= 2.5015");
+  await criar("equacao", "y = 2x + 1");
+  await expect(lista).toContainText("x − 0.5y = −0.5");
+  await criar("equacao", "x^2 + y^2 - 4x = 5");
+  await expect(lista).toContainText("(x − 2)² + y² = 9  (r = 3)");
+
+  // erro explicado, sem criar nada pela metade
+  const antes = await lista.locator("li").count();
+  await criar("segmento", "(0, 0) Z");
+  await expect(dlg.locator(".geo-dica")).toContainText("não existe objeto chamado Z");
+  await criar("circulo_r", "(9, 9) -1");
+  await expect(dlg.locator(".geo-dica")).toContainText("raio deve ser positivo");
+  expect(await lista.locator("li").count()).toBe(antes);
+
+  // editar as coordenadas de um ponto na janela Álgebra: o que depende dele acompanha
+  await lista.locator("li", { hasText: "A = (1.5" }).getByRole("button", { name: "✎" }).click();
+  await dlg.getByLabel("x de A").fill("1,4142");
+  await dlg.getByLabel("y de A").fill("3");
+  await dlg.getByLabel("y de A").press("Enter");
+  await expect(lista).toContainText("A = (1.4142, 3)");
+  await expect(lista).toContainText("= 2.5");
+  await page.keyboard.press("Control+z");
+  await expect(lista).toContainText("A = (1.5, −2)");
+  expect(externas).toEqual([]);
+});
+
+test("teclado virtual: páginas de cálculo, estatística e probabilidade", async ({ page }) => {
+  const externas = await abrir(page);
+  const campo = page.locator("#expressao");
+  const tecla = (rotulo: string) => page.locator(".tecla", { hasText: new RegExp(`^${rotulo}$`) });
+  const aba = (nome: string) => page.locator(".teclado-abas button", { hasText: nome });
+  const ultimo = page.locator(".item").last();
+
+  // em tela larga o teclado fica ao lado do histórico, com os números sempre à mão
+  const teclado = (await page.locator("#teclado").boundingBox())!;
+  const historico = (await page.locator("#historico").boundingBox())!;
+  expect(teclado.x).toBeGreaterThanOrEqual(historico.x + historico.width - 1);
+  await expect(tecla("7")).toBeVisible();
+
+  await aba("Cálc").click();
+  await expect(tecla("7")).toBeVisible();
+  await tecla("taylor").click();
+  await expect(campo).toHaveValue("taylor(, x, 0, 5)");
+  await expect(page.locator(".teclado-dica")).toContainText("taylor(f, x, a, n)");
+  await page.keyboard.type("sin(x)");
+  await tecla("↵").click();
+  await expect(ultimo).toHaveAttribute("data-exato", "x**5/120 - x**3/6 + x");
+
+  await aba("Estat").click();
+  await tecla("x̄").click();
+  for (const t of ["2", ",", "4", ",", "9"]) await tecla(t === "," ? "," : t).click();
+  await expect(campo).toHaveValue("mean({2, 4, 9})");
+  await tecla("⌫").click();
+  await tecla("6").click();
+  await tecla("↵").click();
+  await expect(ultimo).toHaveAttribute("data-exato", "4");
+
+  await aba("Prob").click();
+  await tecla("nCr").click();
+  await page.keyboard.type("5, 2");
+  await tecla("↵").click();
+  await expect(ultimo).toHaveAttribute("data-exato", "10");
+
+  // AC limpa a linha; ◀ anda com o cursor
+  await campo.fill("12");
+  await tecla("◀").click();
+  await tecla("3").click();
+  await expect(campo).toHaveValue("132");
+  await tecla("AC").click();
+  await expect(campo).toHaveValue("");
+
+  // funções novas de cálculo e probabilidade pelo campo de texto
+  for (const [expr, valor] of [
+    ["fmin(x^2 - 4x, x, 0, 5)", "{2, -4}"],
+    ["critpoints(x^3 - 3x, x)", "[[-1, 2, -1], [1, -2, 1]]"],
+    ["dblint(x*y, x, 0, y, y, 0, 1)", "1/8"],
+    ["bayes({1/100, 99/100}, {95/100, 5/100})", "{19/118, 99/118}"],
+    ["fivenum({1, 2, 3, 4, 5, 6, 7, 8})", "{1, 5/2, 9/2, 13/2, 8}"],
+  ])
+    await expect(await calcular(page, expr)).toHaveAttribute("data-exato", valor);
   expect(externas).toEqual([]);
 });
 
@@ -604,6 +650,15 @@ test("celular: sem rolagem lateral e painéis em tela cheia", async ({ page }) =
   const largura = () => page.evaluate(() => document.documentElement.scrollWidth);
   expect(await largura()).toBeLessThanOrEqual(390);
   await expect(page.locator("#calcular")).toBeInViewport();
+  // no celular o teclado fica embaixo da entrada e a aba 123 alterna números e funções
+  await expect(page.locator(".tecla", { hasText: /^7$/ })).toBeInViewport();
+  await page.locator(".teclado-abas button", { hasText: "Cálc" }).click();
+  await expect(page.locator(".tecla", { hasText: /^7$/ })).toBeHidden();
+  await expect(page.locator(".tecla", { hasText: "taylor" })).toBeInViewport();
+  await expect(page.locator(".tecla", { hasText: "⌫" })).toBeInViewport();
+  await page.locator(".teclado-abas button", { hasText: "123" }).click();
+  await expect(page.locator(".tecla", { hasText: /^7$/ })).toBeInViewport();
+  expect(await largura()).toBeLessThanOrEqual(390);
   for (const id of ["abrir-financas", "abrir-geometria", "abrir-programas", "abrir-planilha"]) {
     await page.locator(`#${id}`).scrollIntoViewIfNeeded();
     await page.locator(`#${id}`).click();

@@ -57,9 +57,9 @@ def test_aproximado(entrada, esperado):
 
 
 def test_decimais_respeitam_digitos():
-    r = avaliar("wavelength(2.4e9, 4.4)")
-    assert r.exato == r.aproximado == "0.0595501860919"
-    assert r.latex == "0.0595501860919"
+    r = avaliar("0.125/2.1")
+    assert r.exato == r.aproximado == "0.0595238095238"
+    assert r.latex == "0.0595238095238"
 
 
 def test_digitos():
@@ -71,30 +71,6 @@ def test_graus():
     assert exato("cos(60)", angulo="deg") == "1/2"
     assert exato("asin(1)", angulo="deg") == "90"
     assert exato("atan2(1, 1)", angulo="deg") == "45"
-
-
-class TestRF:
-    def test_dbm_watts(self):
-        assert exato("dbm2w(30)") == "1"
-        assert exato("dbm2w(0)") == "1/1000"
-        assert aprox("dbm2w(33)") == "1.99526231497"
-
-    def test_watts_dbm(self):
-        assert exato("w2dbm(1)") == "30"
-        assert exato("w2dbm(1000)") == "60"
-        assert aprox("w2dbm(2)") == "33.0102999566"
-
-    def test_db_linear(self):
-        assert exato("db2lin(20)") == "100"
-        assert exato("lin2db(1000)") == "30"
-        assert aprox("lin2db(2)") == "3.01029995664"
-
-    def test_ida_e_volta(self):
-        assert aprox("w2dbm(dbm2w(17.3))") == "17.3"
-
-    def test_comprimento_de_onda(self):
-        assert aprox("wavelength(1e9)") == "0.299792458"
-        assert aprox("wavelength(2.4e9, 4.4)") == "0.0595501860919"
 
 
 @pytest.mark.parametrize(
@@ -137,4 +113,4 @@ def test_api_json():
     r = json.loads(avaliar_json("1", '{"angulo": "xyz"}'))
     assert not r["ok"]
     cat = json.loads(catalogo_json())
-    assert {f["nome"] for f in cat["funcoes"]} >= {"dbm2w", "w2dbm", "wavelength"}
+    assert {f["nome"] for f in cat["funcoes"]} >= {"mean", "normcdf", "tvmpmt"}

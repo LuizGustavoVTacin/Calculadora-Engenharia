@@ -16,7 +16,6 @@ from calceng.formatacao import imprimir
 from calceng.formulas import lista_formulas, resolver_resultado
 from calceng.grafico import grafico, tabela
 from calceng.latex_entrada import latex_para_texto
-from calceng.microondas import amplificador, analisar, ler_touchstone, smith
 from calceng.motor import Opcoes, Resultado, avaliar, nomes_conhecidos, restaurar
 from calceng.sessao import Sessao
 
@@ -150,21 +149,6 @@ def _protegido(fn) -> str:
         return _json({"ok": True, **fn()})
     except Exception as exc:
         return _json({"ok": False, "erro": str(exc)})
-
-
-def touchstone_json(texto: str, nome: str = "") -> str:
-    """Lê um arquivo Touchstone (texto) e devolve os parâmetros S e as métricas por frequência."""
-    return _protegido(lambda: analisar(ler_touchstone(texto, nome)))
-
-
-def smith_json(pedido_json: str) -> str:
-    """Pontos da carta de Smith (ver calceng.microondas.smith)."""
-    return _protegido(lambda: smith(json.loads(pedido_json), SESSAO))
-
-
-def amplificador_json(pedido_json: str) -> str:
-    """Estabilidade e casamento de um transistor (ver calceng.microondas.amplificador)."""
-    return _protegido(lambda: amplificador(json.loads(pedido_json), SESSAO))
 
 
 def estatistica1_json(pedido_json: str) -> str:

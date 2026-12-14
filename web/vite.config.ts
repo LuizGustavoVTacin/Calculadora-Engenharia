@@ -14,7 +14,7 @@ export default defineConfig({
       manifest: {
         name: "Calculadora de Engenharia",
         short_name: "CalcEng",
-        description: "Calculadora de engenharia offline: CAS, gráficos e ferramentas de RF/antenas",
+        description: "Calculadora de engenharia offline: CAS, gráficos, estatística, finanças, planilha e geometria",
         lang: "pt-BR",
         display: "standalone",
         background_color: "#11151c",

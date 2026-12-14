@@ -185,11 +185,17 @@ const DISTRIBUICOES: Record<string, Distribuicao> = {
   f: { nome: "F de Snedecor", params: [["d1", "5"], ["d2", "10"]] },
   exponencial: { nome: "Exponencial", params: [["λ", "1"]] },
   uniforme: { nome: "Uniforme", params: [["a", "0"], ["b", "1"]] },
+  gama: { nome: "Gama", params: [["k (forma)", "2"], ["θ (escala)", "1"]] },
+  beta: { nome: "Beta", params: [["α", "2"], ["β", "3"]] },
+  weibull: { nome: "Weibull", params: [["k (forma)", "1.5"], ["λ (escala)", "1"]] },
+  lognormal: { nome: "Lognormal", params: [["μ (do ln)", "0"], ["σ (do ln)", "0.5"]] },
   rayleigh: { nome: "Rayleigh", params: [["σ", "1"]] },
   rice: { nome: "Rice", params: [["ν", "1"], ["σ", "1"]] },
   binomial: { nome: "Binomial", params: [["n", "10"], ["p", "0.5"]], discreta: true },
   poisson: { nome: "Poisson", params: [["λ", "3"]], discreta: true },
   geometrica: { nome: "Geométrica", params: [["p", "0.2"]], discreta: true },
+  hipergeometrica: { nome: "Hipergeométrica", params: [["N (população)", "50"], ["K (sucessos)", "10"], ["n (amostra)", "5"]], discreta: true },
+  binomial_negativa: { nome: "Binomial negativa", params: [["r (sucessos)", "3"], ["p", "0.4"]], discreta: true },
 };
 
 const MODOS: [string, string][] = [

@@ -3,9 +3,13 @@
 // interseções, polígonos) e medidas (distância, ângulo, área). Tudo é recalculado em ordem
 // a cada movimento: cada objeto só depende de objetos criados antes dele.
 //
-// A janela "Álgebra" mostra coordenadas, equações e medidas; o botão → de cada linha guarda o
-// objeto na calculadora (ponto como vetor [x, y], reta e círculo como expressão igual a zero,
-// medidas como número).
+// Os objetos também podem ser criados digitando as coordenadas na linha "Criar por
+// coordenadas": (2, 3) para um ponto novo, o nome de um ponto que já existe, um raio, ou a
+// equação de uma reta ou de um círculo. Aceita contas simples: (sqrt(2), 1/2), (2 pi, 0).
+//
+// A janela "Álgebra" mostra coordenadas, equações e medidas; o botão ✎ edita as coordenadas
+// de um ponto livre (ou o raio de um círculo) e o botão → guarda o objeto na calculadora
+// (ponto como vetor [x, y], reta e círculo como expressão igual a zero, medidas como número).
 
 import * as estado from "./estado";
 import { corSlot, css } from "./grafico";
@@ -25,6 +29,7 @@ export type Objeto =
   | { id: Id; nome: string; tipo: "perpendicular" | "paralela"; linha: Id; ponto: Id }
   | { id: Id; nome: string; tipo: "bissetriz" | "angulo" | "circulo3"; a: Id; b: Id; c: Id }
   | { id: Id; nome: string; tipo: "circulo"; a: Id; b: Id }
+  | { id: Id; nome: string; tipo: "circulo_r"; a: Id; r: number }
   | { id: Id; nome: string; tipo: "poligono"; pontos: Id[] };
 
 type V = { x: number; y: number };
@@ -139,6 +144,11 @@ export function calcular(objetos: Objeto[]): Map<Id, Geo> {
         if (a && b) r = { kind: "circulo", c: a, r: norma(sub(b, a)) };
         break;
       }
+      case "circulo_r": {
+        const a = pt(o.a);
+        if (a && o.r > 0) r = { kind: "circulo", c: a, r: o.r };
+        break;
+      }
       case "circulo3": {
         const a = pt(o.a), b = pt(o.b), c = pt(o.c); // prettier-ignore
         if (a && b && c) {
@@ -193,13 +203,173 @@ function dependentes(objetos: Objeto[], id: Id): Set<Id> {
   const fora = new Set([id]);
   for (const o of objetos) {
     const pais = Object.entries(o)
-      .filter(([k]) => ["a", "b", "c", "linha", "ponto"].includes(k))
+      .filter(([k, v]) => ["a", "b", "c", "linha", "ponto"].includes(k) && typeof v === "string")
       .map(([, v]) => v as Id)
       .concat(o.tipo === "poligono" ? o.pontos : []);
     if (pais.some((p) => fora.has(p))) fora.add(o.id);
   }
   return fora;
 }
+
+// ------------------------------------------------------------------ coordenadas digitadas
+
+const FUNCOES: Record<string, (v: number) => number> = {
+  sqrt: Math.sqrt, sin: Math.sin, cos: Math.cos, tan: Math.tan, abs: Math.abs, ln: Math.log, exp: Math.exp,
+}; // prettier-ignore
+
+/** Conta simples com + − × ÷ ^, parênteses, pi, sqrt/sin/cos… e multiplicação implícita (2x). */
+export function avaliarConta(texto: string, vars: Record<string, number> = {}): number {
+  const s = texto
+    .replace(/\s+/g, "")
+    .replace(/−/g, "-")
+    .replace(/[×·]/g, "*")
+    .replace(/÷/g, "/")
+    .replace(/π/g, "pi")
+    .replace(/²/g, "^2");
+  let i = 0;
+  const falha = () => new Error(`não entendi "${texto.trim()}"`);
+  const expr = (): number => {
+    let v = termo();
+    while (s[i] === "+" || s[i] === "-") v = s[i++] === "+" ? v + termo() : v - termo();
+    return v;
+  };
+  const termo = (): number => {
+    let v = fator();
+    for (;;) {
+      if (s[i] === "*" || s[i] === "/") v = s[i++] === "*" ? v * fator() : v / fator();
+      else if (i < s.length && /[A-Za-z(\d.]/.test(s[i])) v *= fator();
+      else return v;
+    }
+  };
+  const fator = (): number => {
+    if (s[i] === "-") return i++, -fator();
+    if (s[i] === "+") return i++, fator();
+    const base = primario();
+    return s[i] === "^" ? (i++, Math.pow(base, fator())) : base;
+  };
+  const primario = (): number => {
+    if (s[i] === "(") {
+      i++;
+      const v = expr();
+      if (s[i++] !== ")") throw falha();
+      return v;
+    }
+    const n = /^(\d+\.?\d*|\.\d+)/.exec(s.slice(i));
+    if (n) return (i += n[0].length), Number(n[0]);
+    const nome = /^[A-Za-z]+/.exec(s.slice(i))?.[0];
+    if (!nome) throw falha();
+    if (nome in FUNCOES && s[i + nome.length] === "(") {
+      i += nome.length;
+      return FUNCOES[nome](primario());
+    }
+    if (nome.startsWith("pi")) return (i += 2), Math.PI;
+    if (nome[0] in vars) return i++, vars[nome[0]];
+    throw falha();
+  };
+  if (!s) throw falha();
+  const v = expr();
+  if (i !== s.length || !Number.isFinite(v)) throw falha();
+  return v;
+}
+
+type Argumento = { tipo: "par"; x: number; y: number } | { tipo: "nome"; nome: string } | { tipo: "num"; v: number };
+
+/** Parte em pedaços no nível de fora dos parênteses, nos separadores dados. */
+function partir(texto: string, separadores: string): string[] {
+  const partes: string[] = [];
+  let nivel = 0, atual = ""; // prettier-ignore
+  for (const ch of texto) {
+    if (ch === "(") nivel++;
+    else if (ch === ")") nivel--;
+    if (nivel === 0 && separadores.includes(ch)) {
+      partes.push(atual);
+      atual = "";
+    } else atual += ch;
+  }
+  partes.push(atual);
+  return partes.map((p) => p.trim()).filter(Boolean);
+}
+
+/** Par de coordenadas: "2, 3" ou, com vírgula decimal, "2,5; 3". */
+function lerPar(dentro: string): { x: number; y: number } | undefined {
+  const comPontoEVirgula = dentro.includes(";");
+  const partes = partir(dentro, comPontoEVirgula ? ";" : ",");
+  if (partes.length !== 2) return undefined;
+  const [x, y] = partes.map((p) => avaliarConta(comPontoEVirgula ? p.replace(/,/g, ".") : p));
+  return { x, y };
+}
+
+/** "(0, 0) (3, 4) A 2.5" → pares de coordenadas, nomes de objetos que existem e números. */
+export function lerArgumentos(texto: string, nomes: Set<string>): Argumento[] {
+  const args: Argumento[] = [];
+  // os separadores entre argumentos são espaços; dentro dos parênteses o espaço não separa
+  for (const pedaco of partir(texto.replace(/\)\s*,/g, ") ").replace(/\)\s*\(/g, ") ("), " \t")) {
+    const p = pedaco.replace(/[,;]$/, "");
+    if (!p) continue;
+    if (nomes.has(p)) args.push({ tipo: "nome", nome: p });
+    else if (p.startsWith("(") && p.endsWith(")") && partir(p.slice(1, -1), ",;").length > 1) {
+      const par = lerPar(p.slice(1, -1));
+      if (!par) throw new Error(`um ponto tem duas coordenadas: (x, y); recebi ${p}`);
+      args.push({ tipo: "par", ...par });
+    } else if (/^[A-Za-z]\w*$/.test(p) && !(p in FUNCOES) && p !== "pi")
+      throw new Error(`não existe objeto chamado ${p}`);
+    else args.push({ tipo: "num", v: avaliarConta(p) });
+  }
+  return args;
+}
+
+/** Reta ou círculo a partir da equação, sondando f(x, y) = lado esquerdo − lado direito. */
+export function lerEquacao(texto: string):
+  | { tipo: "reta"; p: V; q: V }
+  | { tipo: "circulo"; c: V; r: number } {
+  const lados = texto.split("=");
+  if (lados.length !== 2) throw new Error("escreva uma equação, como y = 2x + 1");
+  const f = (x: number, y: number) => {
+    const [e, d] = lados.map((l) => avaliarConta(l.replace(/,/g, "."), { x, y }));
+    return e - d;
+  };
+  const c0 = f(0, 0);
+  const k = (f(1, 0) + f(-1, 0)) / 2 - c0, ky = (f(0, 1) + f(0, -1)) / 2 - c0; // prettier-ignore
+  const a = (f(1, 0) - f(-1, 0)) / 2, b = (f(0, 1) - f(0, -1)) / 2; // prettier-ignore
+  const confere = Math.abs(f(2, 3) - (4 * k + 9 * ky + 2 * a + 3 * b + c0)) < 1e-9;
+  if (confere && Math.abs(k) < 1e-12 && Math.abs(ky) < 1e-12 && (Math.abs(a) > 1e-12 || Math.abs(b) > 1e-12)) {
+    // a·x + b·y + c0 = 0
+    if (Math.abs(b) > 1e-12) return { tipo: "reta", p: { x: 0, y: -c0 / b }, q: { x: 1, y: -(c0 + a) / b } };
+    return { tipo: "reta", p: { x: -c0 / a, y: 0 }, q: { x: -c0 / a, y: 1 } };
+  }
+  if (confere && Math.abs(k) > 1e-12 && Math.abs(k - ky) < 1e-9) {
+    // k·(x² + y²) + a·x + b·y + c0 = 0
+    const c = { x: -a / (2 * k), y: -b / (2 * k) };
+    const r2 = dot(c, c) - c0 / k;
+    if (r2 <= 0) throw new Error("essa equação não descreve um círculo (raio² ≤ 0)");
+    return { tipo: "circulo", c, r: Math.sqrt(r2) };
+  }
+  throw new Error("só entendo equações de reta (y = 2x + 1) ou de círculo ((x − 1)² + y² = 4)");
+}
+
+type Modelo = "ponto" | "segmento" | "reta" | "semirreta" | "circulo_r" | "circulo" | "circulo3"
+  | "poligono" | "medio" | "mediatriz" | "distancia" | "angulo" | "bissetriz" | "equacao"; // prettier-ignore
+
+const MODELOS: { id: Modelo; rotulo: string; exemplo: string; ajuda: string }[] = [
+  { id: "ponto", rotulo: "Ponto", exemplo: "(2, 3)", ajuda: "Coordenadas (x, y). Com nome: P = (2, 3). Vários de uma vez: (0, 0) (4, 0) (4, 3)" },
+  { id: "segmento", rotulo: "Segmento", exemplo: "(0, 0) (3, 4)", ajuda: "Dois pontos: coordenadas ou nomes, como A B ou A (3, 4)" },
+  { id: "reta", rotulo: "Reta (2 pontos)", exemplo: "(0, 1) (2, 5)", ajuda: "Dois pontos: coordenadas ou nomes" },
+  { id: "semirreta", rotulo: "Semirreta", exemplo: "(0, 0) (1, 1)", ajuda: "Origem e outro ponto" },
+  { id: "equacao", rotulo: "Equação (reta ou círculo)", exemplo: "y = 2x + 1", ajuda: "Reta: y = 2x + 1 ou 3x + 2y = 6. Círculo: (x − 1)² + (y + 2)² = 9" },
+  { id: "circulo_r", rotulo: "Círculo (centro e raio)", exemplo: "(1, 2) 3", ajuda: "Centro (coordenadas ou nome) e raio" },
+  { id: "circulo", rotulo: "Círculo (centro e ponto)", exemplo: "(0, 0) (3, 4)", ajuda: "Centro e um ponto do círculo" },
+  { id: "circulo3", rotulo: "Círculo (3 pontos)", exemplo: "(0, 0) (4, 0) (0, 3)", ajuda: "Três pontos do círculo" },
+  { id: "poligono", rotulo: "Polígono", exemplo: "(0, 0) (4, 0) (4, 3)", ajuda: "Três ou mais vértices, na ordem" },
+  { id: "medio", rotulo: "Ponto médio", exemplo: "A B", ajuda: "Dois pontos" },
+  { id: "mediatriz", rotulo: "Mediatriz", exemplo: "A B", ajuda: "Dois pontos" },
+  { id: "distancia", rotulo: "Distância", exemplo: "A B", ajuda: "Dois pontos" },
+  { id: "angulo", rotulo: "Ângulo", exemplo: "A B C", ajuda: "Três pontos; o vértice é o do meio" },
+  { id: "bissetriz", rotulo: "Bissetriz", exemplo: "A B C", ajuda: "Três pontos; o vértice é o do meio" },
+];
+
+const PONTOS_DO_MODELO: Record<Exclude<Modelo, "ponto" | "equacao" | "circulo_r" | "poligono">, number> = {
+  segmento: 2, reta: 2, semirreta: 2, circulo: 2, circulo3: 3, medio: 2, mediatriz: 2, distancia: 2, angulo: 3, bissetriz: 3,
+}; // prettier-ignore
 
 // ------------------------------------------------------------------ texto
 
@@ -335,6 +505,7 @@ export function abrirGeometria({
     est.proximo = 7;
   }
   const historico: string[] = [];
+  let editando: Id | null = null;
   let ferramenta: Ferramenta = "mover";
   let escolhidos: Id[] = [];
   let geos = new Map<Id, Geo>();
@@ -377,6 +548,11 @@ export function abrirGeometria({
       salvar();
       desenhar();
     }),
+    botao("Enquadrar", "Ajusta a vista para mostrar toda a construção", () => {
+      enquadrar();
+      salvar();
+      desenhar();
+    }),
     botao("Limpar", "Apaga toda a construção", () => {
       if (!est.objetos.length) return;
       guardarHistorico();
@@ -395,6 +571,7 @@ export function abrirGeometria({
   svg.setAttribute("aria-label", "Construção geométrica");
   const lateral = document.createElement("aside");
   lateral.className = "geo-algebra";
+  lateral.tabIndex = -1;
   const tituloAlg = document.createElement("h3");
   tituloAlg.textContent = "Álgebra";
   const lista = document.createElement("ul");
@@ -407,7 +584,57 @@ export function abrirGeometria({
   centro.className = "geo-centro";
   centro.append(svg, dica);
   area.append(centro, lateral);
-  corpo.append(barra, area);
+
+  // ---- criar por coordenadas
+  const entrada = document.createElement("form");
+  entrada.className = "geo-entrada";
+  entrada.autocomplete = "off";
+  const rotuloEntrada = document.createElement("label");
+  rotuloEntrada.textContent = "Criar por coordenadas";
+  rotuloEntrada.htmlFor = "geo-coordenadas";
+  const seletor = document.createElement("select");
+  seletor.id = "geo-modelo";
+  seletor.setAttribute("aria-label", "Tipo de objeto");
+  for (const m of MODELOS) seletor.append(new Option(m.rotulo, m.id));
+  const campo = document.createElement("input");
+  campo.id = "geo-coordenadas";
+  campo.type = "text";
+  campo.spellcheck = false;
+  campo.autocapitalize = "off";
+  const criarBotao = document.createElement("button");
+  criarBotao.type = "submit";
+  criarBotao.textContent = "Criar";
+  const modeloAtual = () => MODELOS.find((m) => m.id === seletor.value)!;
+  const mostrarModelo = () => {
+    campo.placeholder = `ex.: ${modeloAtual().exemplo}`;
+    campo.title = modeloAtual().ajuda;
+  };
+  seletor.addEventListener("change", () => {
+    mostrarModelo();
+    mostrarDica(modeloAtual().ajuda);
+    campo.focus();
+  });
+  entrada.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!campo.value.trim()) return mostrarDica(modeloAtual().ajuda);
+    const antes = JSON.stringify(est.objetos), proximoAntes = est.proximo; // prettier-ignore
+    try {
+      const feito = criarPorTexto(seletor.value as Modelo, campo.value);
+      historico.push(antes);
+      campo.value = "";
+      if (foraDaVista()) enquadrar();
+      alterou();
+      mostrarDica(`Criado: ${feito}`);
+    } catch (erro) {
+      est.objetos = JSON.parse(antes);
+      est.proximo = proximoAntes;
+      desenhar(); // os objetos foram restaurados: a lista precisa apontar para eles
+      mostrarDica((erro as Error).message, true);
+    }
+  });
+  entrada.append(rotuloEntrada, seletor, campo, criarBotao);
+  mostrarModelo();
+  corpo.append(barra, entrada, area);
 
   // ---- coordenadas
   let largura = 800, altura = 600; // prettier-ignore
@@ -490,6 +717,117 @@ export function abrirGeometria({
     est.objetos.push(novo);
     geos = calcular(est.objetos);
     return novo.id;
+  }
+
+  // ---- vista
+  function pontosDaConstrucao(): V[] {
+    const ps: V[] = [];
+    for (const g of calcular(est.objetos).values()) {
+      if (g.kind === "ponto") ps.push(g.p);
+      else if (g.kind === "circulo") ps.push({ x: g.c.x - g.r, y: g.c.y - g.r }, { x: g.c.x + g.r, y: g.c.y + g.r });
+    }
+    return ps;
+  }
+  function foraDaVista(): boolean {
+    const a = mundo(0, altura), b = mundo(largura, 0); // prettier-ignore
+    return pontosDaConstrucao().some((p) => p.x < a.x || p.x > b.x || p.y < a.y || p.y > b.y);
+  }
+  function enquadrar(): void {
+    const ps = pontosDaConstrucao();
+    if (!ps.length) return;
+    const xs = ps.map((p) => p.x), ys = ps.map((p) => p.y); // prettier-ignore
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    const escala = Math.min(largura / Math.max(x1 - x0, 1e-9), altura / Math.max(y1 - y0, 1e-9)) * 0.8;
+    est.vista = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, escala: Math.max(2, Math.min(5000, Math.min(escala, 200))) };
+  }
+
+  // ---- criação por coordenadas digitadas
+  function pontoPorCoordenadas(x: number, y: number, nome?: string): Id {
+    // reaproveita o ponto livre que já está exatamente ali (ex.: vértices comuns)
+    const igual = est.objetos.find((o) => o.tipo === "ponto" && !nome && Math.abs(o.x - x) < 1e-12 && Math.abs(o.y - y) < 1e-12);
+    if (igual) return igual.id;
+    const novo: Objeto = { id: novoId(), nome: nome ?? novoNome(true), tipo: "ponto", x, y };
+    est.objetos.push(novo);
+    return novo.id;
+  }
+
+  function criarPorTexto(modelo: Modelo, texto: string): string {
+    const nomes = new Map(est.objetos.map((o) => [o.nome, o]));
+    const nomeDe = (id: Id) => est.objetos.find((o) => o.id === id)?.nome ?? "?";
+    const acrescentar = (o: Record<string, unknown>, ponto = false): string => {
+      const novo = { id: novoId(), nome: novoNome(ponto), ...o } as Objeto;
+      est.objetos.push(novo);
+      return novo.nome;
+    };
+
+    // P = (2, 3): ponto com nome (se já existe e é livre, muda de lugar)
+    const nomeado = /^\s*([A-Za-z]\w*)\s*=\s*(\(.*\))\s*$/.exec(texto);
+    if (nomeado && !/[xy]/.test(nomeado[2])) {
+      const par = lerPar(nomeado[2].trim().slice(1, -1));
+      if (!par) throw new Error("um ponto tem duas coordenadas: P = (x, y)");
+      const existente = nomes.get(nomeado[1]);
+      if (existente && existente.tipo !== "ponto") throw new Error(`${nomeado[1]} já existe e não é um ponto livre`);
+      if (existente?.tipo === "ponto") Object.assign(existente, par);
+      else pontoPorCoordenadas(par.x, par.y, nomeado[1]);
+      return `${nomeado[1]} = (${num(par.x)}, ${num(par.y)})`;
+    }
+
+    if (modelo === "equacao" || texto.includes("=")) {
+      const eq = lerEquacao(texto);
+      if (eq.tipo === "reta") {
+        const a = pontoPorCoordenadas(eq.p.x, eq.p.y), b = pontoPorCoordenadas(eq.q.x, eq.q.y); // prettier-ignore
+        return `reta ${acrescentar({ tipo: "reta", a, b })} por ${nomeDe(a)} e ${nomeDe(b)}`;
+      }
+      const c = pontoPorCoordenadas(eq.c.x, eq.c.y);
+      return `círculo ${acrescentar({ tipo: "circulo_r", a: c, r: eq.r })} de centro ${nomeDe(c)} e raio ${num(eq.r)}`;
+    }
+
+    // ponto sem parênteses: "2, 3" (ou "2,5; 3")
+    if (modelo === "ponto" && !texto.includes("(")) {
+      const par = lerPar(texto);
+      if (!par) throw new Error("um ponto tem duas coordenadas: (x, y)");
+      return `ponto ${nomeDe(pontoPorCoordenadas(par.x, par.y))}`;
+    }
+
+    const args = lerArgumentos(texto, new Set(nomes.keys()));
+    const pontos: Id[] = [];
+    const numeros: number[] = [];
+    for (const a of args) {
+      if (a.tipo === "par") pontos.push(pontoPorCoordenadas(a.x, a.y));
+      else if (a.tipo === "num") numeros.push(a.v);
+      else {
+        const o = nomes.get(a.nome)!;
+        if (geos.get(o.id)?.kind !== "ponto") throw new Error(`${a.nome} não é um ponto`);
+        pontos.push(o.id);
+      }
+    }
+    const lista = () => pontos.map(nomeDe).join("");
+    const exigir = (n: number, exato = true) => {
+      if (numeros.length || (exato ? pontos.length !== n : pontos.length < n))
+        throw new Error(`${modeloAtual().rotulo}: ${modeloAtual().ajuda.toLowerCase()} (ex.: ${modeloAtual().exemplo})`);
+    };
+    switch (modelo) {
+      case "ponto":
+        exigir(1, false);
+        return `ponto${pontos.length > 1 ? "s" : ""} ${pontos.map(nomeDe).join(", ")}`;
+      case "circulo_r": {
+        if (pontos.length !== 1 || numeros.length !== 1) throw new Error("Círculo: centro e raio, como (1, 2) 3");
+        if (!(numeros[0] > 0)) throw new Error("o raio deve ser positivo");
+        return `círculo ${acrescentar({ tipo: "circulo_r", a: pontos[0], r: numeros[0] })} de centro ${lista()} e raio ${num(numeros[0])}`;
+      }
+      case "poligono":
+        exigir(3, false);
+        if (new Set(pontos).size < pontos.length) throw new Error("os vértices devem ser pontos diferentes");
+        return `polígono ${acrescentar({ tipo: "poligono", pontos })} (${lista()})`;
+      case "angulo": case "bissetriz": case "circulo3":
+        exigir(3);
+        return `${modeloAtual().rotulo.toLowerCase()} ${acrescentar({ tipo: modelo, a: pontos[0], b: pontos[1], c: pontos[2] })} (${lista()})`;
+      default: {
+        exigir(PONTOS_DO_MODELO[modelo as keyof typeof PONTOS_DO_MODELO]);
+        if (pontos[0] === pontos[1]) throw new Error("escolha dois pontos diferentes");
+        return `${modeloAtual().rotulo.toLowerCase()} ${acrescentar({ tipo: modelo, a: pontos[0], b: pontos[1] }, modelo === "medio")} (${lista()})`;
+      }
+    }
   }
 
   // ---- construção
@@ -837,7 +1175,62 @@ export function abrirGeometria({
     atualizarLista();
   }
 
+  /** Campos para digitar as coordenadas de um ponto livre ou o raio de um círculo. */
+  function linhaDeEdicao(id: Id): HTMLElement {
+    const o = est.objetos.find((x) => x.id === id) as Extract<Objeto, { tipo: "ponto" | "circulo_r" }>;
+    const f = document.createElement("form");
+    f.className = "geo-editar-campos";
+    const campoDe = (rotulo: string, valor: number) => {
+      const i = document.createElement("input");
+      i.type = "text";
+      i.value = exato(valor);
+      i.spellcheck = false;
+      i.setAttribute("aria-label", `${rotulo} de ${o.nome}`);
+      return i;
+    };
+    const campos = o.tipo === "ponto" ? [campoDe("x", o.x), campoDe("y", o.y)] : [campoDe("raio", o.r)];
+    const ok = document.createElement("button");
+    ok.type = "submit";
+    ok.textContent = "OK";
+    ok.className = "geo-guardar";
+    const fechar = () => {
+      editando = null;
+      desenhar();
+      lateral.focus(); // o foco fica no painel (Ctrl+Z continua valendo)
+    };
+    f.addEventListener("submit", (e) => {
+      e.preventDefault();
+      try {
+        const v = campos.map((c) => avaliarConta(c.value.replace(/,/g, ".")));
+        if (o.tipo === "circulo_r" && !(v[0] > 0)) throw new Error("o raio deve ser positivo");
+        guardarHistorico();
+        if (o.tipo === "ponto") [o.x, o.y] = v;
+        else o.r = v[0];
+        editando = null;
+        if (foraDaVista()) enquadrar();
+        alterou();
+        lateral.focus();
+        mostrarDica(o.tipo === "ponto" ? `${o.nome} = (${num(o.x)}, ${num(o.y)})` : `${o.nome}: raio ${num(o.r)}`);
+      } catch (erro) {
+        mostrarDica((erro as Error).message, true);
+      }
+    });
+    f.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopPropagation();
+      fechar();
+    });
+    if (o.tipo === "ponto") f.append(`${o.nome} = (`, campos[0], ", ", campos[1], ")", ok);
+    else f.append(`${o.nome}: r = `, campos[0], ok);
+    queueMicrotask(() => campos[0].select());
+    return f;
+  }
+
   function atualizarLista(): void {
+    // não refazer a lista embaixo de quem está digitando coordenadas
+    if (editando && lista.querySelector(".geo-editar-campos") && est.objetos.some((o) => o.id === editando)) return;
+    editando = null;
     const nomes = new Map(est.objetos.map((o) => [o.id, o.nome]));
     const itens = est.objetos.map((o, k) => {
       const li = document.createElement("li");
@@ -851,6 +1244,14 @@ export function abrirGeometria({
       t.textContent = texto;
       if (!g) li.classList.add("indefinido");
       li.append(marca, t);
+      if (o.tipo === "ponto" || o.tipo === "circulo_r") {
+        li.append(
+          botao("✎", o.tipo === "ponto" ? `Digitar as coordenadas de ${o.nome}` : `Digitar o raio de ${o.nome}`, () => {
+            editando = o.id;
+            li.replaceChildren(marca, linhaDeEdicao(o.id));
+          }, "geo-guardar geo-editar"),
+        ); // prettier-ignore
+      }
       if (definicao) {
         const b = botao("→", `Guardar na calculadora: ${definicao}`, async () => {
           const r = await motor.avaliar(definicao, { ...opcoes(), modo: "cas" });

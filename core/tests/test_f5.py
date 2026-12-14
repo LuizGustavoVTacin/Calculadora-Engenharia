@@ -183,7 +183,6 @@ def test_edo_numerica():
     assert aprox(cas("odesolve(-y, x, y, 2, 1, 0)"), sp.exp(2), 1e-9)
     assert "numéricos" in erro("odesolve(x*y, x, y, a, 1, 1)")
     assert "dimensões" in erro("identity(-1)")
-    assert "indefinido" in erro("gammain([[1, 1], [2, 1]], 1)")
 
 
 # ---------------------------------------------------------------- transformadas

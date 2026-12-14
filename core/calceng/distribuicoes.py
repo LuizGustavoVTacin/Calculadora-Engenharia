@@ -148,6 +148,48 @@ CONTINUAS: dict[str, Continua] = {
         (0, mp.inf),
         "Rice (ν, σ)",
     ),
+    "gama": Continua(
+        "gama",
+        lambda x, k, th: mp.mpf(0)
+        if x <= 0
+        else mp.exp((k - 1) * mp.log(x) - x / th - mp.loggamma(k) - k * mp.log(th)),
+        lambda x, k, th: mp.mpf(0) if x <= 0 else mp.gammainc(k, 0, x / th, regularized=True),
+        lambda x, k, th: mp.mpf(1) if x <= 0 else mp.gammainc(k, x / th, mp.inf, regularized=True),
+        (0, mp.inf),
+        "Gama (forma k, escala θ)",
+    ),
+    "beta": Continua(
+        "beta",
+        lambda x, a, b: mp.mpf(0)
+        if not 0 < x < 1
+        else x ** (a - 1) * (1 - x) ** (b - 1) / mp.beta(a, b),
+        lambda x, a, b: mp.mpf(0)
+        if x <= 0
+        else (mp.mpf(1) if x >= 1 else mp.betainc(a, b, 0, x, regularized=True)),
+        lambda x, a, b: mp.mpf(1)
+        if x <= 0
+        else (mp.mpf(0) if x >= 1 else mp.betainc(a, b, x, 1, regularized=True)),
+        (0, 1),
+        "Beta (α, β)",
+    ),
+    "weibull": Continua(
+        "weibull",
+        lambda x, k, lam: mp.mpf(0)
+        if x <= 0
+        else k / lam * (x / lam) ** (k - 1) * mp.exp(-((x / lam) ** k)),
+        lambda x, k, lam: mp.mpf(0) if x <= 0 else -mp.expm1(-((x / lam) ** k)),
+        lambda x, k, lam: mp.mpf(1) if x <= 0 else mp.exp(-((x / lam) ** k)),
+        (0, mp.inf),
+        "Weibull (forma k, escala λ)",
+    ),
+    "lognormal": Continua(
+        "lognormal",
+        lambda x, mu, s: mp.mpf(0) if x <= 0 else mp.npdf(mp.log(x), mu, s) / x,
+        lambda x, mu, s: mp.mpf(0) if x <= 0 else _ncdf(mp.log(x), mu, s),
+        lambda x, mu, s: mp.mpf(1) if x <= 0 else _ncdf(-mp.log(x), -mu, s),
+        (0, mp.inf),
+        "Lognormal (μ e σ do logaritmo)",
+    ),
     "uniforme": Continua(
         "uniforme",
         lambda x, a, b: 1 / (b - a) if a <= x <= b else mp.mpf(0),
@@ -267,6 +309,39 @@ def geom_cdf(k, p):
     return mp.mpf(0) if k < 1 else 1 - (1 - mp.mpf(p)) ** k
 
 
+def hipergeo_pmf(k, pop, suc, n):
+    k, pop, suc, n = int(k), int(pop), int(suc), int(n)
+    if not max(0, n - (pop - suc)) <= k <= min(n, suc):
+        return mp.mpf(0)
+    return mp.binomial(suc, k) * mp.binomial(pop - suc, n - k) / mp.binomial(pop, n)
+
+
+def hipergeo_cdf(k, pop, suc, n):
+    k = int(mp.floor(k))
+    kmin = max(0, int(n) - (int(pop) - int(suc)))
+    if k < kmin:
+        return mp.mpf(0)
+    if k >= min(int(n), int(suc)):
+        return mp.mpf(1)
+    return mp.fsum(hipergeo_pmf(i, pop, suc, n) for i in range(kmin, k + 1))
+
+
+def binneg_pmf(k, r, p):
+    """Fracassos antes do r-ésimo sucesso."""
+    k = int(k)
+    if k < 0:
+        return mp.mpf(0)
+    r, p = mp.mpf(r), mp.mpf(p)
+    return mp.binomial(k + r - 1, k) * p**r * (1 - p) ** k
+
+
+def binneg_cdf(k, r, p):
+    k = int(mp.floor(k))
+    if k < 0:
+        return mp.mpf(0)
+    return mp.betainc(mp.mpf(r), k + 1, 0, mp.mpf(p), regularized=True)
+
+
 @dataclass(frozen=True)
 class Discreta:
     nome: str
@@ -298,6 +373,20 @@ DISCRETAS: dict[str, Discreta] = {
         lambda p: (1, int(mp.ceil(mp.log(1e-4) / mp.log(1 - p)))) if p < 1 else (1, 1),
         "Geométrica (p): tentativas até o 1º sucesso",
     ),
+    "hipergeometrica": Discreta(
+        "hipergeometrica",
+        hipergeo_pmf,
+        hipergeo_cdf,
+        lambda pop, suc, n: (max(0, int(n) - (int(pop) - int(suc))), min(int(n), int(suc))),
+        "Hipergeométrica (população N, sucessos K, amostra n)",
+    ),
+    "binomial_negativa": Discreta(
+        "binomial_negativa",
+        binneg_pmf,
+        binneg_cdf,
+        lambda r, p: (0, int(mp.ceil(r * (1 - p) / p + 6 * mp.sqrt(r * (1 - p)) / p + 6))),
+        "Binomial negativa (r, p): fracassos antes do r-ésimo sucesso",
+    ),
 }
 
 
@@ -313,6 +402,15 @@ def validar(nome: str, params: list) -> None:
         "rayleigh": lambda: v[0] > 0 or "σ deve ser positivo",
         "rice": lambda: (v[0] >= 0 and v[1] > 0) or "use ν ≥ 0 e σ > 0",
         "uniforme": lambda: v[0] < v[1] or "use a < b",
+        "gama": lambda: (v[0] > 0 and v[1] > 0) or "a forma k e a escala θ devem ser positivas",
+        "beta": lambda: (v[0] > 0 and v[1] > 0) or "α e β devem ser positivos",
+        "weibull": lambda: (v[0] > 0 and v[1] > 0) or "a forma k e a escala λ devem ser positivas",
+        "lognormal": lambda: v[1] > 0 or "σ deve ser positivo",
+        "hipergeometrica": lambda: (
+            (all(x == int(x) and x >= 0 for x in v) and v[1] <= v[0] and 1 <= v[2] <= v[0])
+            or "use inteiros com K ≤ N e 1 ≤ n ≤ N"
+        ),
+        "binomial_negativa": lambda: (v[0] > 0 and 0 < v[1] <= 1) or "use r > 0 e 0 < p ≤ 1",
         "binomial": lambda: (
             (v[0] >= 0 and v[0] == int(v[0]) and 0 <= v[1] <= 1) or "use n inteiro ≥ 0 e 0 ≤ p ≤ 1"
         ),
